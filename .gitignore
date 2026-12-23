@@ -1,0 +1,106 @@
+# AIRTRACE RESPONSE — .gitignore
+# Security-first exclusions: NEVER commit private keys, secrets, credentials,
+# large proving artifacts, raw datasets, or local database state.
+
+# --- Secrets, Keys & Environment Files ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*secret*
+!*secret*.example
+*credentials*
+!*credentials*.example
+*.age
+*.gpg
+.stellar/
+stellar-identities/
+*.sk
+
+# --- Rust & Cargo Build Outputs ---
+target/
+**/*.rs.bk
+*.pdb
+Cargo.lock.bak
+
+# --- Soroban / Wasm Artifacts ---
+*.wasm
+*.wasm.map
+.soroban/
+
+# --- RISC Zero Proving Artifacts & Large Binaries ---
+*.elf
+*.bin
+*.zkey
+*.r1cs
+*.wtns
+*.ptau
+*.receipt
+*.seal
+*.proof
+proof.txt
+receipts/
+proving-artifacts/
+.risc0/
+
+# --- Temporary Environmental Datasets & Scratch Data ---
+data/raw/
+data/tmp/
+datasets/raw/
+datasets/tmp/
+*.csv.tmp
+*.parquet
+*.nc
+*.hdf5
+*.tif
+*.tiff
+*.geojson.tmp
+
+# --- Node.js / Frontend Build Outputs ---
+node_modules/
+dist/
+build/
+.vite/
+.next/
+coverage/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# --- Local Databases & Docker Volumes ---
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+*.sql.dump
+pgdata/
+postgres-data/
+.pgpass
+
+# --- OS, Editor & IDE Files ---
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.log
+tmp/
+temp/
