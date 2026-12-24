@@ -1,0 +1,58 @@
+{
+  "dataset": {
+    "dataset_id": "AIRTRACE-PM25-DEMO-2026-12-24",
+    "region_code": "US-CA-BAY",
+    "readings": [
+      {
+        "sensor_id": "AQ-STATION-01",
+        "timestamp_sec": 1766570400,
+        "lat_e6": 37774900,
+        "lon_e6": -122419400,
+        "pm25_ug_m3_x100": 1420
+      },
+      {
+        "sensor_id": "AQ-STATION-02",
+        "timestamp_sec": 1766570700,
+        "lat_e6": 37776100,
+        "lon_e6": -122417200,
+        "pm25_ug_m3_x100": 2180
+      },
+      {
+        "sensor_id": "AQ-STATION-01",
+        "timestamp_sec": 1766571000,
+        "lat_e6": 37774900,
+        "lon_e6": -122419400,
+        "pm25_ug_m3_x100": 3650
+      },
+      {
+        "sensor_id": "AQ-STATION-02",
+        "timestamp_sec": 1766571300,
+        "lat_e6": 37776100,
+        "lon_e6": -122417200,
+        "pm25_ug_m3_x100": 4420
+      },
+      {
+        "sensor_id": "AQ-STATION-03",
+        "timestamp_sec": 1766571600,
+        "lat_e6": 37779500,
+        "lon_e6": -122414800,
+        "pm25_ug_m3_x100": 5120
+      },
+      {
+        "sensor_id": "AQ-STATION-03",
+        "timestamp_sec": 1766571900,
+        "lat_e6": 37779500,
+        "lon_e6": -122414800,
+        "pm25_ug_m3_x100": 3180
+      }
+    ]
+  },
+  "policy": {
+    "policy_id": "AIRTRACE-PM25-POLICY",
+    "policy_version": 1,
+    "advisory_x100": 1500,
+    "warning_x100": 3500,
+    "critical_x100": 7500,
+    "min_exceedance_count": 2
+  }
+}

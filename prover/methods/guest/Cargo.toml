@@ -1,0 +1,11 @@
+[package]
+name = "airtrace-pm25-guest"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+
+[workspace]
+
+[dependencies]
+airtrace-core = { path = "../../core" }
+risc0-zkvm = { version = "=3.2.0", default-features = false }

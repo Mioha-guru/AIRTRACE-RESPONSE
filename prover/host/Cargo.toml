@@ -1,0 +1,16 @@
+[package]
+name = "airtrace-host"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+airtrace-core = { workspace = true }
+airtrace-methods = { workspace = true }
+anyhow = { workspace = true }
+hex = { workspace = true }
+risc0-ethereum-contracts = { workspace = true }
+risc0-zkvm = { workspace = true }
+serde = { workspace = true, features = ["std"] }
+serde_json = { workspace = true }
+sha2 = { workspace = true, features = ["std"] }

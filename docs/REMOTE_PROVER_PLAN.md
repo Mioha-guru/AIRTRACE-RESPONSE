@@ -45,8 +45,24 @@ Pricing and specs below were researched via web search on `2026-12-23`. **Verify
 | **DigitalOcean** | **General Purpose Dedicated** | 4 / 8 Dedicated `x86_64` | 16 GB / 32 GB | 128–160+ GB NVMe | **Yes** (verify `/proc/cpuinfo`) | ~`$0.188/hr` (16 GB) / ~`$0.375/hr` (32 GB) | `$126/mo` / `$252/mo` cap | Native Ubuntu 24.04 + Docker | Cloud Firewalls, SSH keys, instant Droplet destroy |
 | **AWS EC2** | **`m7i.xlarge` / `m7i.2xlarge` / `c7i.4xlarge`** | 4 / 8 / 16 Intel 4th Gen Xeon (Sapphire Rapids) | 16 GB / 32 GB | EBS billed separately | **Yes** (AVX2 + AVX-512 + ADX guaranteed) | `$0.20/hr` (`m7i.xlarge`) / `$0.40/hr` (`m7i.2xlarge`) / `$0.70/hr` (`c7i.4xlarge`) | ~$147–$500/mo (+ EBS/egress) | Native Ubuntu 24.04 + Docker | IAM, Security Groups, per-second billing (60s min), instant terminate (`aws ec2 terminate-instances`) |
 
-### Cost Control Estimate for Hackathon / PoC
-- **Ephemeral Prover Pattern:** Spin up a **Hetzner CCX33** (8 dedicated vCPU, 32 GB RAM, 240 GB NVMe, ~`€0.19/hr`) **only** during proving/testing sessions (e.g., 10–20 hours total across hackathon testing = **~`€2–€4` total**), and **destroy immediately** after copying receipts/artifacts back to the local workstation.
+### Cost Control Estimate for Hackathon / PoC (Updated in Phase 2A)
+- **Measured Pipeline Footprint (Phase 2A Lockfiles):**
+  - `prover/Cargo.lock`: `531` Rust crates (`risc0-zkvm 3.2.0`, `risc0-groth16 3.0.7`, `risc0-build 3.0.8`, `risc0-ethereum-contracts 3.2.0`, `4.2.0` circuits) + `prover/methods/guest/Cargo.lock`: `160` crates.
+  - Expected disk usage on remote prover: ~`25–40 GB` total (Ubuntu 24.04 + `build-essential` + Rust + `rzup 0.6.1` / `r0vm 3.2.0` / `cargo-risczero 3.2.0` + `risczero/risc0-groth16-prover:v2026-12-01.1` Docker image + Cargo build cache).
+- **Phase 2B Ephemeral Session Estimate (Real PoC Proof Generation):**
+  - **Hetzner Cloud CCX33** (8 dedicated AMD EPYC vCPU, 32 GB RAM, 240 GB NVMe, ~`€0.189/hr`):
+    - Initial setup + compiling `airtrace-pm25-guest` & `airtrace-host` + generating 2–5 real `3.2.0` Groth16 proofs: ~**2–4 hours** ≈ **`€0.38–€0.76`** (`~$0.42–$0.85`).
+    - Full hackathon testing across multiple short sessions (10–20 hours total): **~`€2–€4` total** (`~$2.20–$4.50`).
+  - **AWS EC2 `m7i.2xlarge`** (8 vCPU Intel 4th Gen Xeon, 32 GB RAM, ~`$0.40/hr` + 100 GB gp3 EBS ~`$0.011/hr`):
+    - Phase 2B PoC session (2–4 hours): **~`$0.85–$1.65`**; 10–20 hours total: **~`$4.20–$8.50`**.
+- **Exact Phase 2B Proving Command (Run on Remote Linux Prover After Step 4):**
+  ```bash
+  git clone <repo-url> airtrace-response && cd airtrace-response/prover
+  git checkout phase-2a/verifier-and-proof-pipeline
+  unset RISC0_DEV_MODE
+  cargo run --release -p airtrace-host -- fixtures/sample_pm25_incident.json proof-bundle.json
+  # Copy ONLY proof-bundle.json back to local workstation via scp, then destroy VM!
+  ```
 - **Note on Billing Traps:** Stopping/powering off a VM on Hetzner, DigitalOcean, Vultr, and Linode **still bills for reserved compute/storage** until the instance is **deleted/destroyed**. On AWS EC2, stopped instances stop compute billing but **EBS volumes continue billing** until deleted. Always **delete/terminate** both instance and unattached volumes when finished.
 
 ---
