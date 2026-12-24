@@ -33,6 +33,7 @@ Cargo.lock.bak
 *.wasm.map
 .soroban/
 test_snapshots/
+test_snapshots/
 
 # --- RISC Zero Proving Artifacts & Large Binaries ---
 *.elf
@@ -45,6 +46,7 @@ test_snapshots/
 *.seal
 *.proof
 proof.txt
+proof-bundle.json
 receipts/
 proving-artifacts/
 .risc0/
