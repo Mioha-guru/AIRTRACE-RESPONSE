@@ -24,7 +24,7 @@ AIRTRACE RESPONSE verifies deterministic environmental hazard computations off-c
 - **Phase 0 — Environment & Technical Feasibility Audit:** Completed (`2026-12-23`). See [docs/PHASE_0_AUDIT.md](docs/PHASE_0_AUDIT.md).
 - **Phase 1 — Secure Toolchain Initialization & Verifier Compatibility:** Completed (`2026-12-23`). See [docs/PHASE_1_REPORT.md](docs/PHASE_1_REPORT.md).
 - **Phase 2A — Verifier Adaptation & Proof Pipeline Preparation:** Completed (`2026-12-24`) on branch `phase-2a/verifier-and-proof-pipeline`. See [docs/PHASE_2A_REPORT.md](docs/PHASE_2A_REPORT.md).
-- **Phase 2B — Remote Real Groth16 Proof & Stellar Protocol 30 Testnet Verification:** Pending explicit authorization.
+- **Phase 2B — Remote Real Groth16 Proof & Stellar Protocol 30 Testnet Verification:** Stage A runbook prepared (`2026-12-24`, [docs/PHASE_2B_RUNBOOK.md](docs/PHASE_2B_RUNBOOK.md)); Stage B execution pending explicit authorization.
 
 ---
 
@@ -35,6 +35,7 @@ AIRTRACE RESPONSE verifies deterministic environmental hazard computations off-c
 - [docs/PHASE_0_AUDIT.md](docs/PHASE_0_AUDIT.md) — Initial hardware, tooling, and feasibility audit
 - [docs/PHASE_1_REPORT.md](docs/PHASE_1_REPORT.md) — Phase 1 toolchain setup, security baseline, and verifier build verification
 - [docs/PHASE_2A_REPORT.md](docs/PHASE_2A_REPORT.md) — Phase 2A verifier adaptation, timelock fix, and proof pipeline summary
+- [docs/PHASE_2B_RUNBOOK.md](docs/PHASE_2B_RUNBOOK.md) — Phase 2B Stage A execution runbook (remote RISC Zero `3.2.0` proving, Testnet deployment, 4-case verification, teardown)
 - [docs/VERIFIER_ADAPTATION.md](docs/VERIFIER_ADAPTATION.md) — Detailed deviations from `NethermindEth/stellar-risc0-verifier@e8ff6ea2`
 - [docs/PROOF_PIPELINE.md](docs/PROOF_PIPELINE.md) — Deterministic PM2.5 guest/host specification and canonical 123-byte journal schema
 - [docs/TEST_RESULTS.md](docs/TEST_RESULTS.md) — Verified build outputs, 84/84 automated test results, and Protocol 30 benchmarks

@@ -10,7 +10,7 @@ airtrace-methods = { workspace = true }
 anyhow = { workspace = true }
 hex = { workspace = true }
 risc0-ethereum-contracts = { workspace = true }
-risc0-zkvm = { workspace = true }
+risc0-zkvm = { workspace = true, features = ["disable-dev-mode"] }
 serde = { workspace = true, features = ["std"] }
 serde_json = { workspace = true }
 sha2 = { workspace = true, features = ["std"] }
