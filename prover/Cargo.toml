@@ -1,5 +1,5 @@
 [workspace]
-members = ["core", "methods", "host"]
+members = ["core", "cli", "methods", "host"]
 exclude = ["methods/guest"]
 resolver = "2"
 

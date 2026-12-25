@@ -92,6 +92,7 @@ venv/
 pgdata/
 postgres-data/
 .pgpass
+backend/data/
 
 # --- OS, Editor & IDE Files ---
 .DS_Store

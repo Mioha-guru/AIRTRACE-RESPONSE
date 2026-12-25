@@ -1,0 +1,22 @@
+[package]
+name = "incident-registry"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["lib", "cdylib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+risc0-interface = { workspace = true }
+stellar-access = { workspace = true }
+stellar-macros = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+risc0-router = { path = "../risc0-router" }
+groth16-verifier = { path = "../groth16-verifier" }
+emergency-stop = { path = "../emergency-stop" }

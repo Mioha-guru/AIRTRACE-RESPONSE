@@ -35,6 +35,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "airtrace-eval"
+version = "0.1.0"
+dependencies = [
+ "airtrace-core",
+ "hex",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "airtrace-host"
 version = "0.1.0"
 dependencies = [

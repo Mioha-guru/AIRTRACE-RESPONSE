@@ -1,0 +1,61 @@
+name: AIRTRACE RISC Zero 3.2.0 Groth16 Prover (Free Runner)
+
+on:
+  workflow_dispatch:
+    inputs:
+      fixture_path:
+        description: 'Fixture JSON path inside prover/'
+        required: true
+        default: 'fixtures/sample_pm25_incident.json'
+
+jobs:
+  prove-groth16:
+    name: Build Guest ELF & Generate Genuine RISC Zero 3.2.0 Groth16 Proof
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify x86_64 AVX2 hardware and free disk space
+        run: |
+          uname -m
+          grep -m1 -oE 'avx2|adx|bmi2' /proc/cpuinfo | sort -u
+          free -h
+          # Reclaim runner disk space for Rust + RISC Zero 3.2.0 + Docker Groth16 image
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL || true
+          df -h /
+
+      - name: Install Rust stable and pinned RISC Zero 3.2.0 toolchain
+        run: |
+          curl -L https://risczero.com/install | bash
+          echo "$HOME/.risc0/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.risc0/bin:$PATH"
+          rzup --version
+          rzup install cargo-risczero 3.2.0
+          rzup install r0vm 3.2.0
+          rzup install rust
+          cargo risczero --version
+          r0vm --version
+
+      - name: Pull official RISC Zero 3.2.0 Groth16 prover image (2026-12-01.1)
+        run: |
+          docker pull risczero/risc0-groth16-prover:v2026-12-01.1
+          docker images --digests risczero/risc0-groth16-prover
+
+      - name: Build guest ELF + host and generate genuine Groth16 proof (NO dev mode)
+        working-directory: prover
+        run: |
+          unset RISC0_DEV_MODE
+          cargo test -p airtrace-core --locked
+          cargo build --release --locked -p airtrace-host
+          cargo run --release --locked -p airtrace-host -- \
+            "${{ inputs.fixture_path }}" \
+            proof-bundle.json
+
+      - name: Upload unsigned proof-bundle.json artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: airtrace-risc0-3.2.0-groth16-proof
+          path: prover/proof-bundle.json
+          retention-days: 14

@@ -6,6 +6,7 @@ members = [
         "contracts/mock-verifier",
         "contracts/timelock",
         "contracts/emergency-stop",
+        "contracts/incident-registry",
         "tools/build-utils"
 ]
 resolver = "3"

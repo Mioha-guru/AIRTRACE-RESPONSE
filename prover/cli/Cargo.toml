@@ -1,0 +1,13 @@
+[package]
+name = "airtrace-eval"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+airtrace-core = { workspace = true }
+hex = { workspace = true }
+serde = { workspace = true, features = ["std"] }
+serde_json = { workspace = true }
+sha2 = { workspace = true, features = ["std"] }
