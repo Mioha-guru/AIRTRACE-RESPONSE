@@ -13,6 +13,8 @@ services:
         value: testnet
       - key: STELLAR_RPC_URL
         value: https://soroban-testnet.stellar.org
+      - key: STELLAR_NETWORK_PASSPHRASE
+        value: "Test SDF Network ; September 2015"
       - key: TIMELOCK_CONTRACT_ID
         value: CDYUK4IQTLKPCSFYMI2SPSFOPEBUN43VB6ZW2P7A4GHLGO5W4ZELJPX4
       - key: ROUTER_CONTRACT_ID

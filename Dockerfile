@@ -40,6 +40,8 @@ FROM node:20-slim AS runtime
 ARG STELLAR_CLI_VERSION=30.1.0
 ENV NODE_ENV=production \
     STELLAR_NETWORK=testnet \
+    STELLAR_RPC_URL=https://soroban-testnet.stellar.org \
+    STELLAR_NETWORK_PASSPHRASE="Test SDF Network ; September 2015" \
     PORT=4000 \
     AIRTRACE_EVAL_BIN=/app/bin/airtrace-eval \
     STELLAR_CLI_BIN=/usr/local/bin/stellar \
@@ -62,7 +64,9 @@ COPY backend/package.json /app/backend/package.json
 COPY backend/db/schema.sql /app/backend/db/schema.sql
 COPY docs/evidence/sample_pm25_groth16_proof_3_2_0.json /app/docs/evidence/sample_pm25_groth16_proof_3_2_0.json
 
-RUN mkdir -p /tmp/airtrace-data && chown -R node:node /app /tmp/airtrace-data
+RUN mkdir -p /tmp/airtrace-data /home/node/.config/stellar \
+ && printf '[settings]\ndotenv_parent_resolution = false\n' > /home/node/.config/stellar/config.toml \
+ && chown -R node:node /app /tmp/airtrace-data /home/node/.config
 USER node
 
 EXPOSE 4000

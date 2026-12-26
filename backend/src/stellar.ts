@@ -149,6 +149,8 @@ export async function runStellarCli(
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     STELLAR_NETWORK: 'testnet',
+    STELLAR_RPC_URL: CONFIG.stellar.rpcUrl,
+    STELLAR_NETWORK_PASSPHRASE: 'Test SDF Network ; September 2015',
     ...options.extraEnv,
   };
 
