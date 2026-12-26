@@ -1,0 +1,23 @@
+AIRTRACE RESPONSE
+Copyright 2026 Mioha-guru (AIRTRACE RESPONSE)
+https://github.com/Mioha-guru/AIRTRACE-RESPONSE
+
+This product includes software developed by Mioha-guru for AIRTRACE RESPONSE.
+
+Under Section 4(d) of the Apache License, Version 2.0, any redistribution or
+derivative work of this software must retain this NOTICE file (or its contents)
+in a readable copy within its distribution, documentation, or generated display.
+
+Under Section 6 of the Apache License, Version 2.0, the license does NOT grant
+permission to use the trade names, trademarks, service marks, or product name
+"AIRTRACE RESPONSE" except as required for reasonable and customary use in
+describing the origin of the Work and reproducing the content of this NOTICE.
+
+This product also incorporates and adapts upstream open-source components:
+- NethermindEth/stellar-risc0-verifier (Apache License 2.0; see verifier/LICENSE
+  and verifier/UPSTREAM_NOTICE.md)
+- RISC Zero zkVM / Groth16 crates (Apache License 2.0)
+- OpenZeppelin Stellar Soroban contracts (MIT License)
+- Stellar Soroban SDK & CLI (Apache License 2.0)
+
+See THIRD_PARTY_NOTICES.md for complete third-party license details.

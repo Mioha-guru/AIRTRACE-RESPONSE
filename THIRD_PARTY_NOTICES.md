@@ -1,7 +1,8 @@
 # Third-Party Open-Source Notices & Attribution
 
-AIRTRACE RESPONSE (`Copyright (c) 2026 Mioha-guru. All Rights Reserved.`) is
-proprietary software governed by the root [LICENSE](LICENSE).
+AIRTRACE RESPONSE (`Copyright 2026 Mioha-guru (AIRTRACE RESPONSE)`) is licensed
+under the **Apache License, Version 2.0** (see [LICENSE](LICENSE) and
+[NOTICE](NOTICE)).
 
 In full compliance with upstream open-source licenses, AIRTRACE RESPONSE
 preserves all original copyrights, licenses, and modification notices for the
@@ -13,7 +14,7 @@ following third-party components used or adapted in this repository:
 
 - **Upstream Repository:** https://github.com/NethermindEth/stellar-risc0-verifier
 - **License:** Apache License 2.0 ([verifier/LICENSE](verifier/LICENSE))
-- **Location in Repository:** `verifier/` (excluding the original AIRTRACE application contract `verifier/contracts/incident-registry/`, which is proprietary to AIRTRACE RESPONSE)
+- **Location in Repository:** `verifier/` (adapted verifier contracts; `verifier/contracts/incident-registry/` is original AIRTRACE RESPONSE application code licensed under Apache-2.0)
 - **Attribution & Documented Deviations:** Preserved in [verifier/UPSTREAM_NOTICE.md](verifier/UPSTREAM_NOTICE.md) and detailed in [docs/VERIFIER_ADAPTATION.md](docs/VERIFIER_ADAPTATION.md), including:
   - Upgrade of Groth16 verifier parameters to RISC Zero `3.2.0` (`2026-12-01.1`, compile-time derived selector `0x2f34b762`).
   - Addition of `cargo:rerun-if-changed=parameters.json` in `verifier/contracts/groth16-verifier/build.rs`.

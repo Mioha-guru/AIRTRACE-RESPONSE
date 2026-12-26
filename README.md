@@ -7,7 +7,7 @@
 [![Live App](https://img.shields.io/badge/Live_Demo-airtrace--response.onrender.com-10b981?style=for-the-badge)](https://airtrace-response.onrender.com)
 [![Stellar Protocol 30](https://img.shields.io/badge/Stellar_Soroban-Protocol_30_Testnet-0ea5e9?style=for-the-badge)](https://stellar.expert/explorer/testnet/contract/CBTSZ2VBANWTMLZSVPHR6YQYAWI4AI5FYB2FZJ52JZVDLMRBBDOSZLUO)
 [![RISC Zero 3.2.0](https://img.shields.io/badge/RISC_Zero-3.2.0_%7C_0x2f34b762-6366f1?style=for-the-badge)](docs/evidence/sample_pm25_groth16_proof_3_2_0.json)
-[![License: Proprietary](https://img.shields.io/badge/License-All_Rights_Reserved-dc2626?style=for-the-badge)](LICENSE)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-10b981?style=for-the-badge)](LICENSE)
 
 [**Launch Live Platform**](https://airtrace-response.onrender.com) · [**Interactive Truth Challenge**](https://airtrace-response.onrender.com/challenge) · [**Live Health API**](https://airtrace-response.onrender.com/api/health) · [**3-Min Demo Script**](docs/DEMO_SCRIPT.md) · [**Verified Proof Artifact**](docs/evidence/sample_pm25_groth16_proof_3_2_0.json)
 
@@ -29,7 +29,7 @@
 10. [Local Development & Deployment](#10-local-development--deployment)
 11. [Trust Boundaries & Known Limitations](#11-trust-boundaries--known-limitations)
 12. [Documentation Index](#12-documentation-index)
-13. [Copyright, License & Proprietary Rights](#13-copyright-license--proprietary-rights)
+13. [License, Copyright & Trademark Notice](#13-license-copyright--trademark-notice)
 
 ---
 
@@ -188,7 +188,8 @@ AIRTRACE-RESPONSE/
 ├── docs/                             # Audit, architecture, deployment, runbook, demo script & verified proof artifact
 ├── Dockerfile                        # Minimal 4-stage non-root production image (Rust eval + Node + React + stellar-cli)
 ├── render.yaml                       # Zero-secret Render Free-Tier Blueprint
-├── LICENSE                           # Proprietary License — All Rights Reserved (AIRTRACE RESPONSE)
+├── LICENSE                           # Apache License 2.0 (Copyright 2026 Mioha-guru / AIRTRACE RESPONSE)
+├── NOTICE                            # Mandatory Apache-2.0 Section 4(d) attribution & trademark notice
 ├── THIRD_PARTY_NOTICES.md            # Complete upstream open-source attribution registry
 └── AGENTS.md                         # Mandatory cryptographic, Soroban & operational security rules
 ```
@@ -291,12 +292,13 @@ Deploy directly from [Dockerfile](Dockerfile) and [render.yaml](render.yaml) —
 
 ---
 
-## 13. Copyright, License & Proprietary Rights
+## 13. License, Copyright & Trademark Notice
 
-**Copyright © 2026 Mioha-guru (AIRTRACE RESPONSE). All Rights Reserved.**
+**Copyright © 2026 Mioha-guru (AIRTRACE RESPONSE).**
 
-AIRTRACE RESPONSE is **proprietary software**. No person, organization, or automated system may copy, reproduce, modify, adapt, distribute, sublicense, host, deploy, or use any original portion of this product (`prover/`, `verifier/contracts/incident-registry/`, `backend/`, `frontend/`, `docs/`, deployment configurations, or UI assets) for commercial or non-commercial purposes **without the prior express written approval of the Copyright Holder**.
+AIRTRACE RESPONSE is open-source software licensed under the **Apache License, Version 2.0** — fully compatible with Stellar Hacks: Full Orbit 2026, Stellar Soroban SDK, RISC Zero `3.2.0`, and `NethermindEth/stellar-risc0-verifier`.
 
-- **Full Proprietary License Terms:** See [LICENSE](LICENSE) (includes a narrow read-only evaluation exception strictly for official **Stellar Hacks Full Orbit 2026** judging).
-- **Third-Party Open-Source Compliance:** Upstream open-source components (`NethermindEth/stellar-risc0-verifier` under `Apache-2.0`, `risc0/risc0` under `Apache-2.0`, and `OpenZeppelin/stellar-contracts` under `MIT`) retain their original licenses and attribution as documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), [verifier/LICENSE](verifier/LICENSE), and [verifier/UPSTREAM_NOTICE.md](verifier/UPSTREAM_NOTICE.md).
-- **Licensing & Permission Requests:** Contact the Copyright Holder via https://github.com/Mioha-guru/AIRTRACE-RESPONSE.
+- **License Text:** See [LICENSE](LICENSE).
+- **Mandatory Attribution (`NOTICE`):** Under Section 4(d) of the Apache License 2.0, any redistribution or derivative work must preserve the copyright and attribution notice in [NOTICE](NOTICE).
+- **Trademark & Brand Reservation:** Under Section 6 of the Apache License 2.0, this license does **not** grant permission to use the **AIRTRACE RESPONSE** trade name, trademark, or product identity without prior written approval from the Copyright Holder.
+- **Upstream Attribution:** All third-party open-source licenses (`NethermindEth/stellar-risc0-verifier` Apache-2.0, `risc0/risc0` Apache-2.0, `OpenZeppelin/stellar-contracts` MIT) are preserved intact in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), [verifier/LICENSE](verifier/LICENSE), and [verifier/UPSTREAM_NOTICE.md](verifier/UPSTREAM_NOTICE.md).
