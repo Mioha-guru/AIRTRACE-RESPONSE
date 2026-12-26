@@ -1,8 +1,8 @@
 # AIRTRACE RESPONSE — Hackathon Live Demo Script (3 Minutes)
 
-## 0. Launch (Render Public URL or Local Single Command)
+## 0. Launch (Live Public Render URL or Local Single Command)
 
-- **Render Public URL:** Open your deployed `https://<service>.onrender.com` (1-click Blueprint via [render.yaml](../render.yaml) — see [docs/RENDER_DEPLOYMENT.md](RENDER_DEPLOYMENT.md)).
+- **Live Public App (Render Free Tier):** **https://airtrace-response.onrender.com** (note: free-tier container wakes in ~30–50s after 15 min idle — open 1 minute before presenting).
 - **Or Locally:** `cd backend && npm start` → open **`http://localhost:4000`**.
 
 ---

@@ -5,7 +5,9 @@
 AIRTRACE RESPONSE evaluates environmental PM2.5 hazard telemetry using a deterministic, `#![no_std]` fixed-point **Rust** computation core (`airtrace-core`), generates **genuine RISC Zero `3.2.0` BN254 Groth16 zero-knowledge proofs** (`trusted setup 2026-12-01.1`, selector `0x2f34b762`), and verifies them on **Stellar Soroban (Protocol 30)** through an adapted verifier stack governed by OpenZeppelin `TimelockController` + `EmergencyStop` and an on-chain `AirtraceIncidentRegistry`.
 
 - **GitHub Repository:** https://github.com/Mioha-guru/AIRTRACE-RESPONSE
-- **Public App URL (Render Free Tier):** *Deploy in 1 click from [render.yaml](render.yaml) — see [docs/RENDER_DEPLOYMENT.md](docs/RENDER_DEPLOYMENT.md); insert live `https://<service>.onrender.com` URL after Render Blueprint apply.*
+- **Live Public Application (Render Free Tier):** https://airtrace-response.onrender.com
+  - Direct **Environmental Truth Challenge:** https://airtrace-response.onrender.com/challenge
+  - Live Health & Protocol 30 Status: https://airtrace-response.onrender.com/api/health
 - **Total Infrastructure Cost:** **`$0.00`** (GitHub Actions free `ubuntu-latest` prover + Stellar Testnet Friendbot + Render Free Docker tier)
 
 ---
