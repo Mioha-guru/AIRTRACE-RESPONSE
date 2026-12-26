@@ -62,6 +62,7 @@ COPY --from=backend-builder /build/backend/node_modules /app/backend/node_module
 COPY --from=backend-builder /build/backend/dist /app/backend/dist
 COPY backend/package.json /app/backend/package.json
 COPY backend/db/schema.sql /app/backend/db/schema.sql
+COPY docs/evidence/sample_pm25_groth16_proof_3_2_0.json /app/docs/evidence/sample_pm25_groth16_proof_3_2_0.json
 
 RUN mkdir -p /tmp/airtrace-data && chown -R node:node /app /tmp/airtrace-data
 USER node

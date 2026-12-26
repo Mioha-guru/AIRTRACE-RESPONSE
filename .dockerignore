@@ -1,7 +1,9 @@
 .git
 .gitignore
 .github
-docs
+docs/*
+!docs/evidence
+!docs/evidence/sample_pm25_groth16_proof_3_2_0.json
 verifier
 prover/target
 prover/host

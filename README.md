@@ -44,6 +44,24 @@ See [docs/TESTNET_DEPLOYMENT.md](docs/TESTNET_DEPLOYMENT.md) for every Wasm hash
 
 ---
 
+## Platform Experience (9 Navigable Routes)
+
+The React + TypeScript scientific console (`frontend/`) serves nine direct-linkable routes from the Express server (SPA fallback enabled):
+
+| Route | Module | Capability |
+| :--- | :--- | :--- |
+| `/` | **Platform Overview** | Live Stellar Protocol 30 status, verified Groth16 proof banner, 3-stage pipeline |
+| `/challenge` | **The Environmental Truth Challenge** | Guided 6-step hands-on experiment: Rust evaluation → `+0.01 ug/m3` covert tamper avalanche → Policy v1 vs v2 delta → live Stellar `VerifiedGroth16` readback → live BN254 Groth16 acceptance → live tamper & `0x73c457ba` rejections |
+| `/intelligence` | **Global Intelligence Centre** | Interactive SVG geospatial coordinate map (`US-CA-BAY`, `NG-LA`, `NG-ABJ`) plotting recorded Testnet & demonstration datasets with explicit non-live-network provenance banner |
+| `/telemetry` | **Telemetry Laboratory** | Interactive PM2.5 sensor editor, live SVG threshold chart, native Rust `airtrace-eval`, and Stellar Testnet anchoring |
+| `/policy` | **Policy Simulator** | Side-by-side Policy A vs Policy B comparison via `POST /api/compare-policies` proving identical `dataset_commitment` with distinct `policy_commitment` & `journal_digest` |
+| `/incidents` & `/incidents/:id` | **Incident Explorer** | Searchable, filterable incident table with direct deep links and live `AirtraceIncidentRegistry.get_incident` Soroban readback |
+| `/verify` | **Proof Verification Centre** | 1-click loader for the genuine Run `51934505275` RISC Zero `3.2.0` proof (`GET /api/evidence/verified-proof`), live BN254 verification console, and trust-boundary matrix |
+| `/security` | **Security Command Centre** | Live 5-contract governance inspector (`Timelock → Router → EmergencyStop → Groth16Verifier` + `Registry`) and interactive 5-attack Red-Team Rejection Suite |
+| `/architecture` | **Global Impact & Architecture** | Environmental accountability rationale, Stellar Protocol 30 BN254 CPU/RAM budget breakdown (`8.07%` CPU / `0.52%` RAM), and trust boundaries |
+
+---
+
 ## Quick Start — Run Locally or Deploy Free on Render
 
 ### Option 1: Public Deployment on Render Free Tier (`$0`)

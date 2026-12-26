@@ -46,6 +46,12 @@ const createIncidentSchema = z.object({
   anchorOnTestnet: z.boolean().default(true),
 });
 
+const comparePoliciesSchema = z.object({
+  dataset: evaluationInputSchema.shape.dataset,
+  policyA: evaluationInputSchema.shape.policy,
+  policyB: evaluationInputSchema.shape.policy,
+});
+
 const verifyProofSchema = z.object({
   target: z.enum(['router', 'verifier', 'registry']).default('router'),
   seal_hex: z.string().regex(/^[0-9a-fA-F]+$/, 'seal_hex must be hexadecimal'),
@@ -242,6 +248,66 @@ export function createApp(
       policies: { v1: POLICY_V1, v2: POLICY_V2 },
       presets: DEMO_PRESETS,
     });
+  });
+
+  app.get('/api/evidence/verified-proof', (_req, res) => {
+    const proofPath = path.join(
+      CONFIG.repoRoot,
+      'docs',
+      'evidence',
+      'sample_pm25_groth16_proof_3_2_0.json'
+    );
+    if (!fs.existsSync(proofPath)) {
+      res.status(404).json({ ok: false, message: 'Verified proof evidence artifact not found.' });
+      return;
+    }
+    const raw = fs.readFileSync(proofPath, 'utf8');
+    res.json(JSON.parse(raw));
+  });
+
+  app.post('/api/compare-policies', async (req, res) => {
+    const parsed = comparePoliciesSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        ok: false,
+        error_code: 'SCHEMA_VALIDATION_ERROR',
+        message: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '),
+      });
+      return;
+    }
+    try {
+      const [resA, resB] = await Promise.all([
+        runDeterministicRustEval({ dataset: parsed.data.dataset, policy: parsed.data.policyA }),
+        runDeterministicRustEval({ dataset: parsed.data.dataset, policy: parsed.data.policyB }),
+      ]);
+      if (!resA.ok || !resB.ok) {
+        res.status(422).json({
+          ok: false,
+          resultA: resA,
+          resultB: resB,
+          message: !resA.ok ? resA.message : !resB.ok ? resB.message : 'Validation failed',
+        });
+        return;
+      }
+      res.json({
+        ok: true,
+        resultA: resA,
+        resultB: resB,
+        comparison: {
+          dataset_commitment_identical: resA.dataset_commitment_hex === resB.dataset_commitment_hex,
+          policy_commitment_changed: resA.policy_commitment_hex !== resB.policy_commitment_hex,
+          journal_digest_changed: resA.journal_digest_hex !== resB.journal_digest_hex,
+          severity_changed: resA.journal.severity !== resB.journal.severity,
+          severity_transition: `${resA.journal.severity} -> ${resB.journal.severity}`,
+        },
+      });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error_code: 'COMPARE_RUNTIME_ERROR',
+        message: String(err),
+      });
+    }
   });
 
   app.post('/api/evaluate', async (req, res) => {

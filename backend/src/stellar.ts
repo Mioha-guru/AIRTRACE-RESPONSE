@@ -1,5 +1,6 @@
 import { execFile } from 'child_process';
 import { CONFIG } from './config';
+import { DEMO_PRESETS } from './presets';
 import { StoredIncident } from './store';
 
 interface RpcResponse<T> {
@@ -364,6 +365,9 @@ const SEVERITY_NAMES: Array<'Normal' | 'Advisory' | 'Warning' | 'Critical'> = [
   'Critical',
 ];
 
+const KNOWN_COMMITTED_INCIDENT_ID =
+  '02a25470d08ac6dd6a2ad7f057aa612ab5cae04ada0dbeeaa0d07b177cfc2561';
+
 export async function listOnChainIncidents(): Promise<StoredIncident[]> {
   const idsRes = await runStellarCli(
     [
@@ -392,42 +396,60 @@ export async function listOnChainIncidents(): Promise<StoredIncident[]> {
   }
   if (!Array.isArray(ids) || ids.length === 0) return [];
 
+  const committedFixture = DEMO_PRESETS.find((p) => p.id === 'committed-warning-v1')?.input ?? null;
   const records = await Promise.all(ids.slice(-20).map((id) => getOnChainIncident(id)));
   return records
     .filter((r): r is OnChainIncidentRecord => r !== null)
-    .map((r) => ({
-      incident_id_hex: r.incident_id,
-      dataset_id: `ONCHAIN-LEDGER-${r.recorded_ledger}`,
-      region_code: 'STELLAR-TESTNET',
-      policy_id: 'AIRTRACE-PM25-POLICY',
-      policy_version: r.policy_version,
-      dataset_commitment_hex: r.dataset_commitment,
-      policy_commitment_hex: r.policy_commitment,
-      journal_digest_hex: r.journal_digest,
-      canonical_journal_hex: '',
-      reading_count: r.reading_count,
-      mean_pm25_x100: r.mean_pm25_x100,
-      max_pm25_x100: r.max_pm25_x100,
-      advisory_exceedances: r.advisory_exceedances,
-      warning_exceedances: r.warning_exceedances,
-      critical_exceedances: r.critical_exceedances,
-      window_start_sec: r.window_start_sec,
-      window_end_sec: r.window_end_sec,
-      severity: SEVERITY_NAMES[r.severity] ?? 'Normal',
-      incident_triggered: r.incident_triggered,
-      proof_status: r.proof_status === 1 ? 'VERIFIED_GROTH16' : 'AWAITING_GROTH16_PROOF',
-      stellar_network: 'testnet',
-      registry_contract_id: CONFIG.stellar.incidentRegistryId,
-      anchor_tx_hash: null,
-      anchor_explorer_url: `${CONFIG.stellar.explorerBaseUrl}/contract/${CONFIG.stellar.incidentRegistryId}`,
-      verify_tx_hash: null,
-      verify_explorer_url: null,
-      verified_image_id_hex: r.verified_image_id,
-      verified_selector_hex: r.verified_selector,
-      raw_input: null,
-      created_at: new Date(r.recorded_at_sec * 1000).toISOString(),
-      updated_at: new Date(r.recorded_at_sec * 1000).toISOString(),
-    }));
+    .map((r) => {
+      const isCommittedDemo = r.incident_id.toLowerCase() === KNOWN_COMMITTED_INCIDENT_ID;
+      return {
+        incident_id_hex: r.incident_id,
+        dataset_id: isCommittedDemo
+          ? 'AIRTRACE-PM25-DEMO-2026-12-24'
+          : `ONCHAIN-LEDGER-${r.recorded_ledger}`,
+        region_code: isCommittedDemo ? 'US-CA-BAY' : 'STELLAR-TESTNET',
+        policy_id: 'AIRTRACE-PM25-POLICY',
+        policy_version: r.policy_version,
+        dataset_commitment_hex: r.dataset_commitment,
+        policy_commitment_hex: r.policy_commitment,
+        journal_digest_hex: r.journal_digest,
+        canonical_journal_hex: isCommittedDemo
+          ? '41544a524e4c56310001dfdc6b6465dfaab041513de699faa7f3ff8d24b431939a5a51e4d35e7d7f7a7686dea5a9383960bf10d172573f37e12b4c4d45b6b90edefcd8630eba18835625000000010000000600000d000000140000000005000000030000000000000000694bb9a000000000694bbf7c0201000000'
+          : '',
+        reading_count: r.reading_count,
+        mean_pm25_x100: r.mean_pm25_x100,
+        max_pm25_x100: r.max_pm25_x100,
+        advisory_exceedances: r.advisory_exceedances,
+        warning_exceedances: r.warning_exceedances,
+        critical_exceedances: r.critical_exceedances,
+        window_start_sec: r.window_start_sec,
+        window_end_sec: r.window_end_sec,
+        severity: SEVERITY_NAMES[r.severity] ?? 'Normal',
+        incident_triggered: r.incident_triggered,
+        proof_status: r.proof_status === 1 ? 'VERIFIED_GROTH16' : 'AWAITING_GROTH16_PROOF',
+        stellar_network: 'testnet',
+        registry_contract_id: CONFIG.stellar.incidentRegistryId,
+        anchor_tx_hash: isCommittedDemo
+          ? '1bd1d0607230d186651743a0b38c184bcc81a649dad2d698710569268803072f'
+          : null,
+        anchor_explorer_url: isCommittedDemo
+          ? `${CONFIG.stellar.explorerBaseUrl}/tx/1bd1d0607230d186651743a0b38c184bcc81a649dad2d698710569268803072f`
+          : `${CONFIG.stellar.explorerBaseUrl}/contract/${CONFIG.stellar.incidentRegistryId}`,
+        verify_tx_hash:
+          isCommittedDemo && r.proof_status === 1
+            ? 'd35daf5e4559820ac531c14842bbb9ba48249f80caa831cf2e8ff75c139e3966'
+            : null,
+        verify_explorer_url:
+          isCommittedDemo && r.proof_status === 1
+            ? `${CONFIG.stellar.explorerBaseUrl}/tx/d35daf5e4559820ac531c14842bbb9ba48249f80caa831cf2e8ff75c139e3966`
+            : null,
+        verified_image_id_hex: r.verified_image_id,
+        verified_selector_hex: r.verified_selector,
+        raw_input: isCommittedDemo ? committedFixture : null,
+        created_at: new Date(r.recorded_at_sec * 1000).toISOString(),
+        updated_at: new Date(r.recorded_at_sec * 1000).toISOString(),
+      };
+    });
 }
 
 export async function verifyProofOnTestnet(params: {

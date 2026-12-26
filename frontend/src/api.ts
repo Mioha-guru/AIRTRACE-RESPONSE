@@ -122,6 +122,40 @@ export interface EvalErrorResponse {
   message: string;
 }
 
+export interface ComparePoliciesResponse {
+  ok: true;
+  resultA: EvalSuccessResponse;
+  resultB: EvalSuccessResponse;
+  comparison: {
+    dataset_commitment_identical: boolean;
+    policy_commitment_changed: boolean;
+    journal_digest_changed: boolean;
+    severity_changed: boolean;
+    severity_transition: string;
+  };
+}
+
+export interface VerifiedProofEvidence {
+  provenance: {
+    github_actions_run_id: number;
+    github_actions_run_url: string;
+    fixture: string;
+    dev_mode: boolean;
+    mock_proof: boolean;
+    stellar_testnet_router_verify_tx: string;
+    stellar_testnet_allowlist_tx: string;
+    stellar_testnet_attach_verified_proof_tx: string;
+    incident_id_hex: string;
+  };
+  risc0_version: string;
+  trusted_setup: string;
+  selector_hex: string;
+  image_id_hex: string;
+  journal_hex: string;
+  journal_digest_hex: string;
+  seal_hex: string;
+}
+
 export interface StoredIncident {
   incident_id_hex: string;
   dataset_id: string;
@@ -151,7 +185,7 @@ export interface StoredIncident {
   verify_explorer_url: string | null;
   verified_image_id_hex: string | null;
   verified_selector_hex: string | null;
-  raw_input: EvaluationInput;
+  raw_input: EvaluationInput | null;
   created_at: string;
   updated_at: string;
 }
@@ -173,6 +207,20 @@ export interface ProofVerificationLogEntry {
   executed_at: string;
 }
 
+export function fmtPm25(x100: number): string {
+  return `${(x100 / 100).toFixed(2)} ug/m3`;
+}
+
+export function shortHex(hex: string | null | undefined, n = 8): string {
+  if (!hex) return '—';
+  if (hex.length <= n * 2 + 3) return hex;
+  return `${hex.slice(0, n)}...${hex.slice(-n)}`;
+}
+
+export function fmtUtc(sec: number): string {
+  return new Date(sec * 1000).toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
+}
+
 export const api = {
   async getHealth(): Promise<HealthResponse> {
     const r = await fetch('/api/health');
@@ -192,6 +240,11 @@ export const api = {
     if (!r.ok) throw new Error(`Presets fetch failed (${r.status})`);
     return r.json();
   },
+  async getVerifiedProofEvidence(): Promise<VerifiedProofEvidence> {
+    const r = await fetch('/api/evidence/verified-proof');
+    if (!r.ok) throw new Error(`Verified proof evidence unavailable (${r.status})`);
+    return r.json();
+  },
   async evaluate(input: EvaluationInput): Promise<EvalSuccessResponse | EvalErrorResponse> {
     const r = await fetch('/api/evaluate', {
       method: 'POST',
@@ -200,15 +253,27 @@ export const api = {
     });
     return r.json();
   },
-  async listIncidents(): Promise<{
+  async comparePolicies(payload: {
+    dataset: EvaluationInput['dataset'];
+    policyA: ThresholdPolicy;
+    policyB: ThresholdPolicy;
+  }): Promise<ComparePoliciesResponse | { ok: false; message: string }> {
+    const r = await fetch('/api/compare-policies', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    return r.json();
+  },
+  async listIncidents(sync = false): Promise<{
     incidents: StoredIncident[];
     verification_logs: ProofVerificationLogEntry[];
   }> {
-    const r = await fetch('/api/incidents');
+    const r = await fetch(`/api/incidents${sync ? '?sync=true' : ''}`);
     if (!r.ok) throw new Error(`Incidents fetch failed (${r.status})`);
     return r.json();
   },
-  async getIncidentOnChain(id: string): Promise<{ incident: StoredIncident; on_chain: unknown }> {
+  async getIncidentOnChain(id: string): Promise<{ incident: StoredIncident | null; on_chain: unknown }> {
     const r = await fetch(`/api/incidents/${id}?refresh=true`);
     if (!r.ok) throw new Error(`Incident lookup failed (${r.status})`);
     return r.json();

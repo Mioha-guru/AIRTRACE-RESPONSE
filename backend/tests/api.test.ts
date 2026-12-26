@@ -193,3 +193,51 @@ test('Security: sliding-window rate limiter enforces 429 on excessive requests',
     { readRateLimitPerMin: 2 }
   );
 });
+
+test('POST /api/compare-policies proves identical dataset_commitment and distinct policy_commitment', async () => {
+  await withServer(async (baseUrl) => {
+    const preset = DEMO_PRESETS.find((p) => p.id === 'committed-warning-v1')!;
+    const v2 = DEMO_PRESETS.find((p) => p.id === 'policy-v2-same-dataset')!;
+    const resp = await fetch(`${baseUrl}/api/compare-policies`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        dataset: preset.input.dataset,
+        policyA: preset.input.policy,
+        policyB: v2.input.policy,
+      }),
+    });
+    assert.equal(resp.status, 200);
+    const body = (await resp.json()) as {
+      ok: boolean;
+      comparison: {
+        dataset_commitment_identical: boolean;
+        policy_commitment_changed: boolean;
+        journal_digest_changed: boolean;
+      };
+    };
+    assert.equal(body.ok, true);
+    assert.equal(body.comparison.dataset_commitment_identical, true);
+    assert.equal(body.comparison.policy_commitment_changed, true);
+    assert.equal(body.comparison.journal_digest_changed, true);
+  });
+});
+
+test('GET /api/evidence/verified-proof serves verified RISC Zero 3.2.0 Groth16 artifact', async () => {
+  await withServer(async (baseUrl) => {
+    const resp = await fetch(`${baseUrl}/api/evidence/verified-proof`);
+    assert.equal(resp.status, 200);
+    const body = (await resp.json()) as {
+      risc0_version: string;
+      selector_hex: string;
+      seal_hex: string;
+      image_id_hex: string;
+      journal_digest_hex: string;
+    };
+    assert.equal(body.risc0_version, '3.2.0');
+    assert.equal(body.selector_hex, '2f34b762');
+    assert.equal(body.seal_hex.length, 520);
+    assert.equal(body.image_id_hex, 'a06a9a010aea4f1283ff4733892f21b2697c6346e5a4781d843ce74243012d3d');
+    assert.equal(body.journal_digest_hex, '9cc78c0dba76766ca7b38951ca22cde1e30ce503325994d4d63f994068244210');
+  });
+});
