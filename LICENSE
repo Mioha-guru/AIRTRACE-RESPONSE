@@ -1,0 +1,96 @@
+PROPRIETARY SOFTWARE LICENSE — ALL RIGHTS RESERVED
+
+Copyright (c) 2026 Mioha-guru (AIRTRACE RESPONSE). All Rights Reserved.
+
+================================================================================
+1. OWNERSHIP AND RESERVATION OF RIGHTS
+================================================================================
+
+This repository contains proprietary software, source code, deterministic
+computation logic, smart contract application code, user interface designs,
+architectural specifications, documentation, and related assets collectively
+referred to as "AIRTRACE RESPONSE" (the "Original Work"), created and owned by
+Mioha-guru (the "Copyright Holder").
+
+Except as expressly stated in Section 3 (Third-Party Open-Source Components)
+and Section 4 (Limited Evaluation Exception), ALL RIGHTS ARE RESERVED by the
+Copyright Holder.
+
+================================================================================
+2. STRICT PROHIBITION ON UNAUTHORIZED USE
+================================================================================
+
+Without the prior, express, written permission of the Copyright Holder, you may
+NOT, in whole or in part:
+
+  (a) Copy, reproduce, clone for reuse, or duplicate the Original Work;
+  (b) Modify, adapt, translate, reverse-engineer, or create derivative works
+      based upon the Original Work;
+  (c) Distribute, publish, transmit, sell, rent, lease, lend, sublicense, or
+      otherwise transfer the Original Work to any third party;
+  (d) Deploy, host, operate, or integrate the Original Work in any commercial,
+      non-commercial, internal, public, testnet, or mainnet environment; or
+  (e) Remove, obscure, or alter any copyright, trademark, attribution, or
+      proprietary rights notice contained in the Original Work.
+
+Viewing this public repository on GitHub grants NO license, right, or implied
+permission to use, copy, modify, distribute, or deploy the Original Work beyond
+GitHub's mandatory Terms of Service rights (such as viewing and forking as
+strictly required by the platform). No right to use, run, redistribute, or build
+upon any forked copy is granted without written authorization.
+
+================================================================================
+3. THIRD-PARTY OPEN-SOURCE COMPONENTS
+================================================================================
+
+Certain subdirectories and third-party dependencies within this repository
+incorporate upstream open-source software governed by their own original
+licenses, which remain in full force and effect for those respective files:
+
+  - Adapted Stellar RISC Zero Verifier contracts (`verifier/contracts/groth16-verifier`,
+    `verifier/contracts/risc0-router`, `verifier/contracts/emergency-stop`,
+    `verifier/contracts/timelock`, `verifier/contracts/mock-verifier`,
+    `verifier/crates/build-utils`): derived from `NethermindEth/stellar-risc0-verifier`
+    under the Apache License 2.0 (see `verifier/LICENSE` and
+    `verifier/UPSTREAM_NOTICE.md`).
+  - RISC Zero zkVM host/guest/Groth16 crates (`risc0/risc0`): Apache License 2.0.
+  - OpenZeppelin Stellar Soroban contracts (`OpenZeppelin/stellar-contracts`):
+    MIT License.
+
+Nothing in this Proprietary License restricts or alters any rights granted by
+the respective upstream open-source licenses with respect to those upstream
+components. All original AIRTRACE RESPONSE modules — including but not limited
+to `prover/`, `verifier/contracts/incident-registry/`, `backend/`, `frontend/`,
+`docs/`, `Dockerfile`, `render.yaml`, and `.github/workflows/` — remain strictly
+protected under this Proprietary License (All Rights Reserved).
+
+See `THIRD_PARTY_NOTICES.md` for full third-party attribution and license details.
+
+================================================================================
+4. LIMITED HACKATHON EVALUATION EXCEPTION
+================================================================================
+
+Official judges, mentors, and organizers of Stellar Hacks Full Orbit 2026 are
+granted a limited, non-exclusive, non-transferable, revocable right solely to
+inspect, review, and test the Original Work for the exclusive purpose of
+evaluating the AIRTRACE RESPONSE hackathon submission. This exception does not
+grant any right to copy, redistribute, reuse, or commercialize any portion of
+the Original Work.
+
+================================================================================
+5. NO WARRANTY
+================================================================================
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY ARISING
+FROM OR IN CONNECTION WITH THE SOFTWARE.
+
+================================================================================
+6. LICENSING & PERMISSION INQUIRIES
+================================================================================
+
+To request written permission, commercial licensing, or partnership approval
+for AIRTRACE RESPONSE, contact the Copyright Holder via the official repository:
+https://github.com/Mioha-guru/AIRTRACE-RESPONSE
