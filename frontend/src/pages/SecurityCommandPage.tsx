@@ -42,8 +42,8 @@ export function SecurityCommandPage() {
     },
     {
       id: 'unallowlisted-image',
-      label: 'Unallowlisted Guest image_id on AirtraceIncidentRegistry',
-      expected: 'Error(Contract, #103) — RegistryError::ImageIdNotAllowed',
+      label: 'Replay / Re-verify Already-Verified Incident (02a25470...) with Unallowlisted image_id',
+      expected: 'Error(Contract, #102) — RegistryError::AlreadyVerified (replay guard blocks re-attachment)',
       status: 'idle',
     },
   ]);

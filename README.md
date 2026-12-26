@@ -5,11 +5,12 @@
 **Zero-Knowledge Environmental Incident Intelligence & Cryptographic Verification Protocol on Stellar Protocol 30**
 
 [![Live App](https://img.shields.io/badge/Live_Demo-airtrace--response.onrender.com-10b981?style=for-the-badge)](https://airtrace-response.onrender.com)
+[![CI & Security](https://github.com/Mioha-guru/AIRTRACE-RESPONSE/actions/workflows/ci.yml/badge.svg)](https://github.com/Mioha-guru/AIRTRACE-RESPONSE/actions/workflows/ci.yml)
 [![Stellar Protocol 30](https://img.shields.io/badge/Stellar_Soroban-Protocol_30_Testnet-0ea5e9?style=for-the-badge)](https://stellar.expert/explorer/testnet/contract/CBTSZ2VBANWTMLZSVPHR6YQYAWI4AI5FYB2FZJ52JZVDLMRBBDOSZLUO)
 [![RISC Zero 3.2.0](https://img.shields.io/badge/RISC_Zero-3.2.0_%7C_0x2f34b762-6366f1?style=for-the-badge)](docs/evidence/sample_pm25_groth16_proof_3_2_0.json)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-10b981?style=for-the-badge)](LICENSE)
 
-[**Launch Live Platform**](https://airtrace-response.onrender.com) · [**Interactive Truth Challenge**](https://airtrace-response.onrender.com/challenge) · [**Live Health API**](https://airtrace-response.onrender.com/api/health) · [**3-Min Demo Script**](docs/DEMO_SCRIPT.md) · [**Verified Proof Artifact**](docs/evidence/sample_pm25_groth16_proof_3_2_0.json)
+[**Launch Live Platform**](https://airtrace-response.onrender.com) · [**Judge's Guide (PDF)**](docs/AIRTRACE_RESPONSE_JUDGES_GUIDE.pdf) · [**Interactive Truth Challenge**](https://airtrace-response.onrender.com/challenge) · [**Live Health API**](https://airtrace-response.onrender.com/api/health) · [**Verified Proof Artifact**](docs/evidence/sample_pm25_groth16_proof_3_2_0.json)
 
 </div>
 
@@ -184,8 +185,9 @@ AIRTRACE-RESPONSE/
 │   └── db/schema.sql                 # Optional PostgreSQL DDL schema
 ├── frontend/                         # React 18 + TypeScript + Vite 9-route scientific intelligence UI
 ├── .github/workflows/
+│   ├── ci.yml                        # Automated CI: Rust tests, Backend/Frontend builds, npm audit & security invariants
 │   └── prover-groth16.yml            # Off-server RISC Zero 3.2.0 Groth16 workflow (free ubuntu-latest AVX2+)
-├── docs/                             # Audit, architecture, deployment, runbook, demo script & verified proof artifact
+├── docs/                             # Judge's Guide PDF, audit, architecture, deployment, runbook & proof artifact
 ├── Dockerfile                        # Minimal 4-stage non-root production image (Rust eval + Node + React + stellar-cli)
 ├── render.yaml                       # Zero-secret Render Free-Tier Blueprint
 ├── LICENSE                           # Apache License 2.0 (Copyright 2026 Mioha-guru / AIRTRACE RESPONSE)
@@ -210,10 +212,12 @@ AIRTRACE-RESPONSE/
 | `POST /api/verify-proof` | Live BN254 verification against `Router` / `Groth16Verifier` (`send_transaction: false` default) | Simulation open; live signed tx gated |
 | `POST /api/incidents` (`anchorOnTestnet: true`) | Signed Testnet write (`anchor_unverified_commitment`) | Blocked (`403 READ_ONLY_MODE`) on public Render; requires timing-safe `X-Airtrace-Write-Token` (`401`) + `10 tx/hr/IP` (`429`) when enabled |
 
-**Hard Runtime Protections:**
-- **Mainnet Hard-Lockout:** Setting `STELLAR_NETWORK` to anything other than `testnet` terminates server startup immediately (`exit 1`).
-- **Zero-Secret Default:** Public Render runs with zero private keys mounted (`signing_configured: false`); all live reads and BN254 simulations use only the public Testnet `G...` address with `--send=no`.
+**Hard Runtime & CI Security Controls:**
+- **Mainnet Hard-Lockout:** Setting `STELLAR_NETWORK` to anything other than `testnet` terminates server startup immediately (`exit 1`)—verified automatically on every push in CI.
+- **Zero-Secret Public Default:** Public Render runs with zero private keys mounted (`signing_configured: false`); all live reads and BN254 simulations use only the public Testnet `G...` address with `--send=no`.
+- **Zero Production Dependency Vulnerabilities:** Backend (`express 4.22.3`, `zod 4.6.7`) and Frontend (`react-router-dom 7.18.8`, `vite 6.4.6`) pass `npm audit --omit=dev --audit-level=moderate` with **0 vulnerabilities** in CI.
 - **Off-Server Proving Isolation:** Expensive STARK-to-SNARK proving is completely excluded from the web container and Docker image.
+- **Automated Secret & Pin Invariants:** CI enforces zero committed `.env` files or Stellar `S...` seeds, pinned `risc0-zkvm = "=3.2.0"`, and `disable-dev-mode`.
 
 ---
 
@@ -227,9 +231,9 @@ AIRTRACE-RESPONSE/
 | **Soroban `incident-registry` Tests** | `cargo test -p incident-registry` | **4 passed, 0 failed** |
 | **Soroban Governance & Router Stack** | `timelock` (31), `risc0-router` (25), `emergency-stop` (8), `mock-verifier` (4), `build-utils` (3) | **71 passed, 0 failed** |
 | **Deterministic Core (`airtrace-core`)** | `cargo test -p airtrace-core --locked` | **7 passed, 0 failed** |
-| **Backend API & Security Suite** | `cd backend && npm run build && npm test` | **7 passed, 0 failed** (Rust eval, policy compare, proof loader, security headers, `401`, `403`, `429`) |
-| **Frontend Production Build** | `cd frontend && npm run build` (`tsc && vite build`) | **PASS** (`264.72 kB` JS / `77.82 kB` gzip) |
-| **Live Public Render E2E** | `https://airtrace-response.onrender.com` (commit `4a97fdd`, Oregon Docker Free Tier) | **PASS** — `10/10` routes `HTTP 200`, native Linux Rust eval, live Testnet sync (`VERIFIED_GROTH16`), live BN254 accept (`2f34b762`), live attacks rejected (`#0`, `#7`), public writes blocked (`403`) |
+| **Backend API & Security Suite** | `cd backend && npm run build && npm test && npm audit --omit=dev` | **7 passed, 0 failed · 0 production vulnerabilities** (Express `4.22.3`, Zod `4.6.7`; Rust eval, policy compare, proof loader, security headers, `401`, `403`, `429`) |
+| **Frontend Production Build & Audit** | `cd frontend && npm run build && npm audit` | **PASS · 0 vulnerabilities** (React Router `7.18.8`, Vite `6.4.6`; `282.63 kB` JS / `84.31 kB` gzip) |
+| **Live Public Render E2E** | `https://airtrace-response.onrender.com` (Oregon Docker Free Tier) | **PASS** — `10/10` routes `HTTP 200`, native Linux Rust eval, live Testnet sync (`VERIFIED_GROTH16`), live BN254 accept (`2f34b762`), all 5 Red-Team attacks rejected (`#7`, `#3`, `InvalidInput`, `#0`, `#102`), public writes blocked (`403`) |
 
 ---
 
@@ -280,6 +284,7 @@ Deploy directly from [Dockerfile](Dockerfile) and [render.yaml](render.yaml) —
 
 | Document | Contents |
 | :--- | :--- |
+| [docs/AIRTRACE_RESPONSE_JUDGES_GUIDE.pdf](docs/AIRTRACE_RESPONSE_JUDGES_GUIDE.pdf) | **Complete 5-page Beginner Judge's Evaluation & Operations Handbook (PDF)** |
 | [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) | 3-minute hackathon live demonstration script |
 | [docs/RENDER_DEPLOYMENT.md](docs/RENDER_DEPLOYMENT.md) | Render Free-Tier (`$0`) multi-stage Docker deployment guide |
 | [docs/TESTNET_DEPLOYMENT.md](docs/TESTNET_DEPLOYMENT.md) | All 5 live Stellar Testnet contracts, Wasm hashes, governance & Groth16 tx hashes |

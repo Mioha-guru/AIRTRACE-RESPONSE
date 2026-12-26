@@ -1,0 +1,116 @@
+name: AIRTRACE RESPONSE CI & Security Verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust-core-and-eval:
+    name: Rust airtrace-core Tests & airtrace-eval Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo registry & build artifacts
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            prover/target
+          key: ${{ runner.os }}-cargo-prover-${{ hashFiles('prover/Cargo.lock') }}
+
+      - name: Run airtrace-core unit & determinism tests
+        working-directory: prover
+        run: cargo test -p airtrace-core --locked
+
+      - name: Build release airtrace-eval CLI binary
+        working-directory: prover
+        run: |
+          cargo build --release -p airtrace-eval --locked
+          ./target/release/airtrace-eval fixtures/sample_pm25_incident.json > /tmp/eval.json
+          grep -q '"severity":"Warning"' /tmp/eval.json
+          grep -q '9cc78c0dba76766ca7b38951ca22cde1e30ce503325994d4d63f994068244210' /tmp/eval.json
+
+  backend-and-frontend:
+    name: Backend & Frontend Build, Tests, and Zero-Vuln Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust stable (for native airtrace-eval used by backend tests)
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Build airtrace-eval binary
+        working-directory: prover
+        run: cargo build --release -p airtrace-eval --locked
+
+      - name: Backend install, production security audit, build, and API tests
+        working-directory: backend
+        env:
+          AIRTRACE_EVAL_BIN: ${{ github.workspace }}/prover/target/release/airtrace-eval
+        run: |
+          npm ci --no-audit --no-fund
+          npm audit --omit=dev --audit-level=moderate
+          npm run build
+          npm test
+
+      - name: Verify Mainnet hard-lockout fails fast
+        working-directory: backend
+        run: |
+          if STELLAR_NETWORK=mainnet node dist/server.js 2>/tmp/mainnet_err.log; then
+            echo "ERROR: Server unexpectedly started with STELLAR_NETWORK=mainnet"
+            exit 1
+          fi
+          grep -qi "mainnet" /tmp/mainnet_err.log
+
+      - name: Frontend install, production security audit, and production build
+        working-directory: frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npm audit --omit=dev --audit-level=moderate
+          npm run build
+
+  security-invariants:
+    name: Cryptographic & Secrets Hygiene Checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify no Stellar secret seeds (S...) or .env files are committed
+        run: |
+          if git ls-files | grep -E '(^|/)\.env($|\.)'; then
+            echo "ERROR: Committed .env file detected"
+            exit 1
+          fi
+          if git grep -E '\bS[A-Z2-7]{55}\b' -- ':!docs/*'; then
+            echo "ERROR: Possible Stellar secret key detected"
+            exit 1
+          fi
+
+      - name: Verify RISC Zero 3.2.0 pin & disable-dev-mode lock
+        run: |
+          grep -q 'risc0-zkvm = { version = "=3.2.0"' prover/Cargo.toml
+          grep -q 'disable-dev-mode' prover/host/Cargo.toml
+          grep -q '"version": "3.2.0"' verifier/contracts/groth16-verifier/parameters.json
