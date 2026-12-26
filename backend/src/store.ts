@@ -38,7 +38,7 @@ export interface StoredIncident {
   verify_explorer_url: string | null;
   verified_image_id_hex: string | null;
   verified_selector_hex: string | null;
-  raw_input: EvaluationInput;
+  raw_input: EvaluationInput | null;
   created_at: string;
   updated_at: string;
 }

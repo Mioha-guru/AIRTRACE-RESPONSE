@@ -1,0 +1,20 @@
+{
+  "provenance": {
+    "github_actions_run_id": 51934505275,
+    "github_actions_run_url": "https://github.com/Mioha-guru/AIRTRACE-RESPONSE/actions/runs/51934505275",
+    "fixture": "prover/fixtures/sample_pm25_incident.json",
+    "dev_mode": false,
+    "mock_proof": false,
+    "stellar_testnet_router_verify_tx": "7dad585bc8670c44611058725c899bf37015bfa729266db3d7e8b66cdd374b80",
+    "stellar_testnet_allowlist_tx": "3b93347acad7e36215309c73e861ec6d1b5a84c493bcf679ec9c4302cd1332a6",
+    "stellar_testnet_attach_verified_proof_tx": "d35daf5e4559820ac531c14842bbb9ba48249f80caa831cf2e8ff75c139e3966",
+    "incident_id_hex": "02a25470d08ac6dd6a2ad7f057aa612ab5cae04ada0dbeeaa0d07b177cfc2561"
+  },
+  "risc0_version": "3.2.0",
+  "trusted_setup": "2026-12-01.1",
+  "selector_hex": "2f34b762",
+  "image_id_hex": "a06a9a010aea4f1283ff4733892f21b2697c6346e5a4781d843ce74243012d3d",
+  "journal_hex": "41544a524e4c56310001dfdc6b6465dfaab041513de699faa7f3ff8d24b431939a5a51e4d35e7d7f7a7686dea5a9383960bf10d172573f37e12b4c4d45b6b90edefcd8630eba18835625000000010000000600000d000000140000000005000000030000000000000000694bb9a000000000694bbf7c0201000000",
+  "journal_digest_hex": "9cc78c0dba76766ca7b38951ca22cde1e30ce503325994d4d63f994068244210",
+  "seal_hex": "2f34b7620477171e6b1c27ed343fd1faf17fa061c23a86780e28f656eec0e050dbdb99d0086dca8f83d7cc01a47ef47c30acc0ed926808d24956cd6f056d7dc223b25c2304d27ac07c8a6ea66347235bcaaba20247234acf7730c9c05efaef4048c8a2ef16aabe0e496d660c27b3a9df738d5e3290c100dc4342eb1bdba413749c9e15a629ead65c4241e4fca6b4fb116fa7fe60a8ca2403f7e0f067ebe5faede287882829532685828263a652aaa60ff5a4e921e8ab4e54b2d023beb28b99ae2a9d1ac7146af16c64f782f6373301e891222d0ee61de406ab0b7474a67c2b00f84588792b5d01dc57763dce9bdb260406eaab998ce51769de2dc8a45f9cd7d9407bca55"
+}

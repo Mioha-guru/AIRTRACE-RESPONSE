@@ -1,5 +1,6 @@
 import { execFile } from 'child_process';
 import { CONFIG } from './config';
+import { StoredIncident } from './store';
 
 interface RpcResponse<T> {
   result?: T;
@@ -33,6 +34,38 @@ export interface StellarExecResult {
   sorobanError: string | null;
 }
 
+export interface OnChainIncidentRecord {
+  incident_id: string;
+  submitter: string;
+  recorded_ledger: number;
+  recorded_at_sec: number;
+  journal_digest: string;
+  dataset_commitment: string;
+  policy_commitment: string;
+  policy_version: number;
+  reading_count: number;
+  mean_pm25_x100: number;
+  max_pm25_x100: number;
+  advisory_exceedances: number;
+  warning_exceedances: number;
+  critical_exceedances: number;
+  window_start_sec: number;
+  window_end_sec: number;
+  severity: number;
+  incident_triggered: boolean;
+  proof_status: number;
+  verified_image_id: string | null;
+  verified_selector: string | null;
+}
+
+function redactSecrets(text: string): string {
+  let out = text;
+  if (CONFIG.security.stellarSecretKey) {
+    out = out.split(CONFIG.security.stellarSecretKey).join('[REDACTED_SECRET]');
+  }
+  return out.replace(/\bS[A-Z2-7]{55}\b/g, '[REDACTED_STELLAR_SEED]');
+}
+
 function parseTxHash(combined: string): string | null {
   const m = combined.match(/Signing transaction:\s*([0-9a-f]{64})/i);
   if (m) return m[1];
@@ -51,39 +84,90 @@ function parseSorobanError(combined: string): string | null {
       'Error(Contract, #7)': 'Error(Contract, #7) — VerifierError::SelectorUnknown (selector not registered on Router)',
       'Error(Contract, #100)': 'Error(Contract, #100) — RegistryError::IncidentAlreadyExists (replay blocked)',
       'Error(Contract, #101)': 'Error(Contract, #101) — RegistryError::IncidentNotFound',
+      'Error(Contract, #102)': 'Error(Contract, #102) — RegistryError::AlreadyVerified',
       'Error(Contract, #103)': 'Error(Contract, #103) — RegistryError::ImageIdNotAllowed',
       'Error(Contract, #104)': 'Error(Contract, #104) — RegistryError::InvalidJournalFormat',
       'Error(Contract, #105)': 'Error(Contract, #105) — RegistryError::MalformedSeal',
       'Error(Contract, #106)': 'Error(Contract, #106) — RegistryError::ProofVerificationFailed',
+      'Error(Contract, #107)': 'Error(Contract, #107) — RegistryError::JournalDigestAlreadyVerified',
     };
     return known[code] ?? code;
   }
   const errLine = combined
     .split(/\r?\n/)
     .find((line) => line.includes('❌ error:') || line.startsWith('error:'));
-  return errLine ? errLine.trim() : null;
+  return errLine ? redactSecrets(errLine.trim()) : null;
 }
 
 function isTransientNetworkError(combined: string): boolean {
   return /client error|timed out|timeout|SendRequest|Connect|502|503|504/i.test(combined);
 }
 
-export async function runStellarCli(args: string[], maxAttempts = 3): Promise<StellarExecResult> {
+/**
+ * Builds safe Stellar CLI invocation args and environment.
+ * - Read-only (`--send=no`) uses only the public Testnet G... address (zero secret keys).
+ * - Signed writes (`requiresSigning = true`) pass `STELLAR_SECRET_KEY` strictly via
+ *   process env (`STELLAR_ACCOUNT`), never on CLI argv and never written to disk.
+ */
+function buildStellarAuth(requiresSigning: boolean): {
+  sourceArgs: string[];
+  extraEnv: NodeJS.ProcessEnv;
+} | { error: string } {
+  if (!requiresSigning) {
+    return {
+      sourceArgs: ['--source-account', CONFIG.stellar.deployerPublicAddress],
+      extraEnv: {},
+    };
+  }
+
+  if (CONFIG.security.stellarSecretKey) {
+    return {
+      sourceArgs: [],
+      extraEnv: { STELLAR_ACCOUNT: CONFIG.security.stellarSecretKey },
+    };
+  }
+
+  if (!CONFIG.security.isProduction) {
+    return {
+      sourceArgs: ['--source-account', CONFIG.stellar.stellarIdentity],
+      extraEnv: {},
+    };
+  }
+
+  return {
+    error:
+      'READ_ONLY_MODE: No Testnet signing key (STELLAR_SECRET_KEY) is configured on this public deployment. Deterministic evaluation, live Testnet reads, and proof/selector simulations remain fully enabled.',
+  };
+}
+
+export async function runStellarCli(
+  args: string[],
+  options: { maxAttempts?: number; extraEnv?: NodeJS.ProcessEnv } = {}
+): Promise<StellarExecResult> {
+  const maxAttempts = options.maxAttempts ?? 3;
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    STELLAR_NETWORK: 'testnet',
+    ...options.extraEnv,
+  };
+
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     const res = await new Promise<StellarExecResult>((resolve) => {
       execFile(
         CONFIG.stellarBinPath,
         args,
-        { timeout: 60_000, maxBuffer: 4 * 1024 * 1024 },
+        { timeout: 60_000, maxBuffer: 4 * 1024 * 1024, env },
         (error, stdout, stderr) => {
-          const combined = `${stdout}\n${stderr}`;
+          const safeOut = redactSecrets(stdout);
+          const safeErr = redactSecrets(stderr);
+          const combined = `${safeOut}\n${safeErr}`;
           const txHash = parseTxHash(combined);
           const exitCode = error && typeof error.code === 'number' ? error.code : error ? 1 : 0;
           resolve({
             ok: exitCode === 0,
             exitCode,
-            stdout: stdout.trim(),
-            stderr: stderr.trim(),
+            stdout: safeOut.trim(),
+            stderr: safeErr.trim(),
             txHash,
             explorerUrl: txHash ? `${CONFIG.stellar.explorerBaseUrl}/tx/${txHash}` : null,
             sorobanError: exitCode === 0 ? null : parseSorobanError(combined),
@@ -174,14 +258,14 @@ export async function queryLiveVerifierStatus(): Promise<LiveVerifierStatus> {
     'invoke',
     '--send=no',
     '--network',
-    CONFIG.stellar.network,
-    '--source',
-    CONFIG.stellar.stellarIdentity,
+    'testnet',
+    '--source-account',
+    CONFIG.stellar.deployerPublicAddress,
   ];
 
   const [selRes, verRes, routeRes, countRes] = await Promise.all([
-    runStellarCli([...base, '--id', CONFIG.stellar.groth16VerifierId, '--', 'selector'], 2),
-    runStellarCli([...base, '--id', CONFIG.stellar.groth16VerifierId, '--', 'version'], 2),
+    runStellarCli([...base, '--id', CONFIG.stellar.groth16VerifierId, '--', 'selector'], { maxAttempts: 2 }),
+    runStellarCli([...base, '--id', CONFIG.stellar.groth16VerifierId, '--', 'version'], { maxAttempts: 2 }),
     runStellarCli(
       [
         ...base,
@@ -192,14 +276,12 @@ export async function queryLiveVerifierStatus(): Promise<LiveVerifierStatus> {
         '--selector',
         CONFIG.stellar.risc0SelectorHex,
       ],
-      2
+      { maxAttempts: 2 }
     ),
-    CONFIG.stellar.incidentRegistryId !== 'PENDING_DEPLOY'
-      ? runStellarCli([...base, '--id', CONFIG.stellar.incidentRegistryId, '--', 'incident_count'], 2)
-      : Promise.resolve(null),
+    runStellarCli([...base, '--id', CONFIG.stellar.incidentRegistryId, '--', 'incident_count'], { maxAttempts: 2 }),
   ]);
 
-  const countRaw = countRes && countRes.ok ? unquoteJsonLine(countRes.stdout) : null;
+  const countRaw = countRes.ok ? unquoteJsonLine(countRes.stdout) : null;
   return {
     selectorHex: selRes.ok ? unquoteJsonLine(selRes.stdout) : null,
     version: verRes.ok ? unquoteJsonLine(verRes.stdout) : null,
@@ -214,48 +296,50 @@ export async function anchorIncidentOnTestnet(
   incidentIdHex: string,
   canonicalJournalHex: string
 ): Promise<StellarExecResult> {
-  if (CONFIG.stellar.incidentRegistryId === 'PENDING_DEPLOY') {
+  const auth = buildStellarAuth(true);
+  if ('error' in auth) {
     return {
       ok: false,
       exitCode: 1,
       stdout: '',
-      stderr: 'AirtraceIncidentRegistry contract ID is not configured.',
+      stderr: auth.error,
       txHash: null,
       explorerUrl: null,
-      sorobanError: 'Registry contract not deployed',
+      sorobanError: auth.error,
     };
   }
 
-  return runStellarCli([
-    'contract',
-    'invoke',
-    '--network',
-    CONFIG.stellar.network,
-    '--source',
-    CONFIG.stellar.stellarIdentity,
-    '--id',
-    CONFIG.stellar.incidentRegistryId,
-    '--',
-    'anchor_unverified_commitment',
-    '--submitter',
-    CONFIG.stellar.deployerPublicAddress,
-    '--incident_id',
-    incidentIdHex,
-    '--journal_bytes',
-    canonicalJournalHex,
-  ]);
+  return runStellarCli(
+    [
+      'contract',
+      'invoke',
+      '--network',
+      'testnet',
+      ...auth.sourceArgs,
+      '--id',
+      CONFIG.stellar.incidentRegistryId,
+      '--',
+      'anchor_unverified_commitment',
+      '--submitter',
+      CONFIG.stellar.deployerPublicAddress,
+      '--incident_id',
+      incidentIdHex,
+      '--journal_bytes',
+      canonicalJournalHex,
+    ],
+    { extraEnv: auth.extraEnv }
+  );
 }
 
-export async function getOnChainIncident(incidentIdHex: string): Promise<unknown | null> {
-  if (CONFIG.stellar.incidentRegistryId === 'PENDING_DEPLOY') return null;
+export async function getOnChainIncident(incidentIdHex: string): Promise<OnChainIncidentRecord | null> {
   const res = await runStellarCli([
     'contract',
     'invoke',
     '--send=no',
     '--network',
-    CONFIG.stellar.network,
-    '--source',
-    CONFIG.stellar.stellarIdentity,
+    'testnet',
+    '--source-account',
+    CONFIG.stellar.deployerPublicAddress,
     '--id',
     CONFIG.stellar.incidentRegistryId,
     '--',
@@ -267,10 +351,83 @@ export async function getOnChainIncident(incidentIdHex: string): Promise<unknown
   const lastLine = res.stdout.split(/\r?\n/).filter(Boolean).pop();
   if (!lastLine || lastLine === 'null') return null;
   try {
-    return JSON.parse(lastLine);
+    return JSON.parse(lastLine) as OnChainIncidentRecord;
   } catch {
-    return lastLine;
+    return null;
   }
+}
+
+const SEVERITY_NAMES: Array<'Normal' | 'Advisory' | 'Warning' | 'Critical'> = [
+  'Normal',
+  'Advisory',
+  'Warning',
+  'Critical',
+];
+
+export async function listOnChainIncidents(): Promise<StoredIncident[]> {
+  const idsRes = await runStellarCli(
+    [
+      'contract',
+      'invoke',
+      '--send=no',
+      '--network',
+      'testnet',
+      '--source-account',
+      CONFIG.stellar.deployerPublicAddress,
+      '--id',
+      CONFIG.stellar.incidentRegistryId,
+      '--',
+      'list_incident_ids',
+    ],
+    { maxAttempts: 2 }
+  );
+  if (!idsRes.ok) return [];
+  const lastLine = idsRes.stdout.split(/\r?\n/).filter(Boolean).pop();
+  if (!lastLine) return [];
+  let ids: string[];
+  try {
+    ids = JSON.parse(lastLine) as string[];
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(ids) || ids.length === 0) return [];
+
+  const records = await Promise.all(ids.slice(-20).map((id) => getOnChainIncident(id)));
+  return records
+    .filter((r): r is OnChainIncidentRecord => r !== null)
+    .map((r) => ({
+      incident_id_hex: r.incident_id,
+      dataset_id: `ONCHAIN-LEDGER-${r.recorded_ledger}`,
+      region_code: 'STELLAR-TESTNET',
+      policy_id: 'AIRTRACE-PM25-POLICY',
+      policy_version: r.policy_version,
+      dataset_commitment_hex: r.dataset_commitment,
+      policy_commitment_hex: r.policy_commitment,
+      journal_digest_hex: r.journal_digest,
+      canonical_journal_hex: '',
+      reading_count: r.reading_count,
+      mean_pm25_x100: r.mean_pm25_x100,
+      max_pm25_x100: r.max_pm25_x100,
+      advisory_exceedances: r.advisory_exceedances,
+      warning_exceedances: r.warning_exceedances,
+      critical_exceedances: r.critical_exceedances,
+      window_start_sec: r.window_start_sec,
+      window_end_sec: r.window_end_sec,
+      severity: SEVERITY_NAMES[r.severity] ?? 'Normal',
+      incident_triggered: r.incident_triggered,
+      proof_status: r.proof_status === 1 ? 'VERIFIED_GROTH16' : 'AWAITING_GROTH16_PROOF',
+      stellar_network: 'testnet',
+      registry_contract_id: CONFIG.stellar.incidentRegistryId,
+      anchor_tx_hash: null,
+      anchor_explorer_url: `${CONFIG.stellar.explorerBaseUrl}/contract/${CONFIG.stellar.incidentRegistryId}`,
+      verify_tx_hash: null,
+      verify_explorer_url: null,
+      verified_image_id_hex: r.verified_image_id,
+      verified_selector_hex: r.verified_selector,
+      raw_input: null,
+      created_at: new Date(r.recorded_at_sec * 1000).toISOString(),
+      updated_at: new Date(r.recorded_at_sec * 1000).toISOString(),
+    }));
 }
 
 export async function verifyProofOnTestnet(params: {
@@ -281,54 +438,75 @@ export async function verifyProofOnTestnet(params: {
   incidentIdHex?: string;
   sendTransaction: boolean;
 }): Promise<{ contractId: string; result: StellarExecResult }> {
+  const auth = buildStellarAuth(params.sendTransaction);
+  const contractId =
+    params.target === 'registry'
+      ? CONFIG.stellar.incidentRegistryId
+      : params.target === 'router'
+        ? CONFIG.stellar.routerId
+        : CONFIG.stellar.groth16VerifierId;
+
+  if ('error' in auth) {
+    return {
+      contractId,
+      result: {
+        ok: false,
+        exitCode: 1,
+        stdout: '',
+        stderr: auth.error,
+        txHash: null,
+        explorerUrl: null,
+        sorobanError: auth.error,
+      },
+    };
+  }
+
   const sendFlag = params.sendTransaction ? '--send=yes' : '--send=no';
   if (params.target === 'registry') {
-    const contractId = CONFIG.stellar.incidentRegistryId;
-    const result = await runStellarCli([
+    const result = await runStellarCli(
+      [
+        'contract',
+        'invoke',
+        sendFlag,
+        '--network',
+        'testnet',
+        ...auth.sourceArgs,
+        '--id',
+        contractId,
+        '--',
+        'attach_verified_proof',
+        '--incident_id',
+        params.incidentIdHex ?? '',
+        '--image_id',
+        params.imageIdHex,
+        '--seal',
+        params.sealHex,
+      ],
+      { extraEnv: auth.extraEnv }
+    );
+    return { contractId, result };
+  }
+
+  const result = await runStellarCli(
+    [
       'contract',
       'invoke',
       sendFlag,
       '--network',
-      CONFIG.stellar.network,
-      '--source',
-      CONFIG.stellar.stellarIdentity,
+      'testnet',
+      ...auth.sourceArgs,
       '--id',
       contractId,
       '--',
-      'attach_verified_proof',
-      '--incident_id',
-      params.incidentIdHex ?? '',
-      '--image_id',
-      params.imageIdHex,
+      'verify',
       '--seal',
       params.sealHex,
-    ]);
-    return { contractId, result };
-  }
-
-  const contractId =
-    params.target === 'router'
-      ? CONFIG.stellar.routerId
-      : CONFIG.stellar.groth16VerifierId;
-
-  const result = await runStellarCli([
-    'contract',
-    'invoke',
-    sendFlag,
-    '--network',
-    CONFIG.stellar.network,
-    '--source',
-    CONFIG.stellar.stellarIdentity,
-    '--id',
-    contractId,
-    '--',
-    'verify',
-    '--seal',
-    params.sealHex,
-    '--image_id',
-    params.imageIdHex,
-    '--journal',
-    params.journalDigestHex,
-  ]);
+      '--image_id',
+      params.imageIdHex,
+      '--journal',
+      params.journalDigestHex,
+    ],
+    { extraEnv: auth.extraEnv }
+  );
   return { contractId, result };
 }

@@ -17,8 +17,20 @@ export interface DeployedContractsConfig {
   incidentRegistryId: string;
 }
 
+const requestedNetwork = (process.env.STELLAR_NETWORK ?? 'testnet').trim().toLowerCase();
+if (requestedNetwork !== 'testnet') {
+  throw new Error(
+    `SECURITY VIOLATION: STELLAR_NETWORK="${requestedNetwork}" is forbidden. Mainnet operations are strictly disabled; only "testnet" is permitted.`
+  );
+}
+
 const repoRoot = path.resolve(__dirname, '..', '..');
 const cargoBin = path.join(os.homedir(), '.cargo', 'bin');
+const isRender = Boolean(process.env.RENDER);
+const isProduction = process.env.NODE_ENV === 'production' || isRender;
+const stellarSecretKey = process.env.STELLAR_SECRET_KEY?.trim() || null;
+const writeToken = process.env.AIRTRACE_WRITE_TOKEN?.trim() || null;
+const allowPublicTestnetWrites = process.env.ALLOW_PUBLIC_TESTNET_WRITES === 'true';
 
 export const CONFIG = {
   port: Number(process.env.PORT ?? 4000),
@@ -34,10 +46,34 @@ export const CONFIG = {
     ),
   stellarBinPath:
     process.env.STELLAR_CLI_BIN ??
-    path.join(cargoBin, process.platform === 'win32' ? 'stellar.exe' : 'stellar'),
+    (process.platform === 'win32'
+      ? path.join(cargoBin, 'stellar.exe')
+      : 'stellar'),
   storePath:
     process.env.AIRTRACE_STORE_PATH ??
-    path.join(repoRoot, 'backend', 'data', 'store.json'),
+    (isRender
+      ? '/tmp/airtrace-data/store.json'
+      : path.join(repoRoot, 'backend', 'data', 'store.json')),
+  storage: {
+    mode: 'ephemeral_json_with_onchain_testnet_registry' as const,
+    isEphemeralFilesystem: isRender,
+    postgresSchemaPath: 'backend/db/schema.sql',
+    note: isRender
+      ? 'Render free tier uses an ephemeral local filesystem; local JSON cache resets on container sleep/redeploy, while anchored records persist permanently on Stellar Testnet and re-hydrate automatically.'
+      : 'Local development uses atomic JSON storage (backend/data/store.json); backend/db/schema.sql defines the optional PostgreSQL schema.',
+  },
+  security: {
+    isProduction,
+    isRender,
+    mainnetDisabled: true as const,
+    stellarSecretKey,
+    writeToken,
+    allowPublicTestnetWrites,
+    signingConfigured: isProduction ? Boolean(stellarSecretKey) : true,
+    writeAuthRequired: Boolean(writeToken) || (isProduction && !allowPublicTestnetWrites),
+    readRateLimitPerMin: Number(process.env.READ_RATE_LIMIT_PER_MIN ?? 90),
+    writeTxRateLimitPerHour: Number(process.env.WRITE_TX_RATE_LIMIT_PER_HOUR ?? 10),
+  },
   stellar: {
     network: 'testnet' as const,
     rpcUrl: process.env.STELLAR_RPC_URL ?? 'https://soroban-testnet.stellar.org',

@@ -214,10 +214,62 @@ fn test_receipt_claim_digest_sensitivity_and_benchmark() {
 }
 
 #[test]
-#[ignore = "Phase 2B gate: populate with a real RISC Zero 3.2.0 Groth16 receipt generated on the remote Linux x86_64 AVX2+ prover"]
 fn test_verify_real_risc0_3_2_0_groth16_receipt() {
-    // Intentionally ignored during Phase 2A because local hardware (7.88 GB RAM,
-    // AVX2 = False, no GPU) cannot generate a real Groth16 proof and no remote
-    // prover has been provisioned yet. Never use mock proofs here.
-    unimplemented!("Insert real RISC Zero 3.2.0 (0x2f34b762) seal, image_id, and journal_digest in Phase 2B");
+    let (env, client) = setup_test();
+
+    // Genuine RISC Zero 3.2.0 (trusted setup 2026-12-01.1, selector 0x2f34b762)
+    // Groth16 proof generated for prover/fixtures/sample_pm25_incident.json
+    // in GitHub Actions run 51934505275 (no dev mode, no mock proofs).
+    let seal_vec = hex::decode(
+        "2f34b7620477171e6b1c27ed343fd1faf17fa061c23a86780e28f656eec0e050dbdb99d0086dca8f83d7cc01a47ef47c30acc0ed926808d24956cd6f056d7dc223b25c2304d27ac07c8a6ea66347235bcaaba20247234acf7730c9c05efaef4048c8a2ef16aabe0e496d660c27b3a9df738d5e3290c100dc4342eb1bdba413749c9e15a629ead65c4241e4fca6b4fb116fa7fe60a8ca2403f7e0f067ebe5faede287882829532685828263a652aaa60ff5a4e921e8ab4e54b2d023beb28b99ae2a9d1ac7146af16c64f782f6373301e891222d0ee61de406ab0b7474a67c2b00f84588792b5d01dc57763dce9bdb260406eaab998ce51769de2dc8a45f9cd7d9407bca55",
+    )
+    .expect("valid 260-byte seal hex");
+    let image_id_arr: [u8; 32] =
+        hex::decode("a06a9a010aea4f1283ff4733892f21b2697c6346e5a4781d843ce74243012d3d")
+            .expect("valid image_id hex")
+            .try_into()
+            .expect("32-byte image_id");
+    let journal_vec = hex::decode(
+        "41544a524e4c56310001dfdc6b6465dfaab041513de699faa7f3ff8d24b431939a5a51e4d35e7d7f7a7686dea5a9383960bf10d172573f37e12b4c4d45b6b90edefcd8630eba18835625000000010000000600000d000000140000000005000000030000000000000000694bb9a000000000694bbf7c0201000000",
+    )
+    .expect("valid 123-byte ATJRNLV1 journal hex");
+
+    let seal = Bytes::from_slice(&env, &seal_vec);
+    let image_id = BytesN::from_array(&env, &image_id_arr);
+    let journal_digest: BytesN<32> = env
+        .crypto()
+        .sha256(&Bytes::from_slice(&env, &journal_vec))
+        .into();
+    assert_eq!(
+        hex::encode(journal_digest.to_array()),
+        "9cc78c0dba76766ca7b38951ca22cde1e30ce503325994d4d63f994068244210"
+    );
+
+    // 1. Positive case: genuine RISC Zero 3.2.0 Groth16 proof must succeed.
+    assert_eq!(client.try_verify(&seal, &image_id, &journal_digest), Ok(Ok(())));
+    print_budget(&env, "verify() [GENUINE RISC Zero 3.2.0 Groth16 -> Ok(())]");
+
+    // 2. Negative case: tampered journal digest must fail with InvalidProof.
+    let mut bad_journal = journal_digest.to_array();
+    bad_journal[0] ^= 0x01;
+    assert_eq!(
+        client.try_verify(&seal, &image_id, &BytesN::from_array(&env, &bad_journal)),
+        Err(Ok(VerifierError::InvalidProof))
+    );
+
+    // 3. Negative case: tampered image_id must fail with InvalidProof.
+    let mut bad_image = image_id_arr;
+    bad_image[0] ^= 0x01;
+    assert_eq!(
+        client.try_verify(&seal, &BytesN::from_array(&env, &bad_image), &journal_digest),
+        Err(Ok(VerifierError::InvalidProof))
+    );
+
+    // 4. Negative case: obsolete vulnerable selector 0x73c457ba must fail with InvalidSelector.
+    let mut old_sel = seal_vec.clone();
+    old_sel[0..4].copy_from_slice(&VULNERABLE_V3_0_0_SELECTOR);
+    assert_eq!(
+        client.try_verify(&Bytes::from_slice(&env, &old_sel), &image_id, &journal_digest),
+        Err(Ok(VerifierError::InvalidSelector))
+    );
 }

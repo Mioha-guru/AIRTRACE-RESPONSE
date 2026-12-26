@@ -50,6 +50,7 @@ export default function App() {
   const [evalResult, setEvalResult] = useState<EvalSuccessResponse | EvalErrorResponse | null>(null);
   const [busyEval, setBusyEval] = useState(false);
   const [busyAnchor, setBusyAnchor] = useState(false);
+  const [writeToken, setWriteToken] = useState('');
   const [anchorBanner, setAnchorBanner] = useState<{ type: 'success' | 'error' | 'info'; text: string; url?: string | null } | null>(null);
 
   const [incidents, setIncidents] = useState<StoredIncident[]>([]);
@@ -61,11 +62,15 @@ export default function App() {
   // Proof Console state
   const [proofTarget, setProofTarget] = useState<'router' | 'verifier' | 'registry'>('router');
   const [proofSealHex, setProofSealHex] = useState('');
-  const [proofImageIdHex, setProofImageIdHex] = useState('11'.repeat(32));
+  const [proofImageIdHex, setProofImageIdHex] = useState(
+    'a06a9a010aea4f1283ff4733892f21b2697c6346e5a4781d843ce74243012d3d'
+  );
   const [proofJournalDigestHex, setProofJournalDigestHex] = useState(
     '9cc78c0dba76766ca7b38951ca22cde1e30ce503325994d4d63f994068244210'
   );
-  const [proofIncidentIdHex, setProofIncidentIdHex] = useState('');
+  const [proofIncidentIdHex, setProofIncidentIdHex] = useState(
+    '02a25470d08ac6dd6a2ad7f057aa612ab5cae04ada0dbeeaa0d07b177cfc2561'
+  );
   const [proofSendTx, setProofSendTx] = useState(false);
   const [busyVerify, setBusyVerify] = useState(false);
   const [verifyOutput, setVerifyOutput] = useState<{
@@ -156,7 +161,11 @@ export default function App() {
     setBusyAnchor(true);
     setAnchorBanner(null);
     try {
-      const { status, body } = await api.createIncident(input, anchorOnTestnet);
+      const { status, body } = await api.createIncident(
+        input,
+        anchorOnTestnet,
+        writeToken.trim() || undefined
+      );
       if (status >= 200 && status < 300 && body.ok) {
         await refreshIncidents();
         const inc = body.incident as StoredIncident;
@@ -225,6 +234,18 @@ export default function App() {
     });
   }
 
+  function loadVerifiedSampleProof() {
+    setProofTarget('router');
+    setProofSealHex(
+      '2f34b7620477171e6b1c27ed343fd1faf17fa061c23a86780e28f656eec0e050dbdb99d0086dca8f83d7cc01a47ef47c30acc0ed926808d24956cd6f056d7dc223b25c2304d27ac07c8a6ea66347235bcaaba20247234acf7730c9c05efaef4048c8a2ef16aabe0e496d660c27b3a9df738d5e3290c100dc4342eb1bdba413749c9e15a629ead65c4241e4fca6b4fb116fa7fe60a8ca2403f7e0f067ebe5faede287882829532685828263a652aaa60ff5a4e921e8ab4e54b2d023beb28b99ae2a9d1ac7146af16c64f782f6373301e891222d0ee61de406ab0b7474a67c2b00f84588792b5d01dc57763dce9bdb260406eaab998ce51769de2dc8a45f9cd7d9407bca55'
+    );
+    setProofImageIdHex('a06a9a010aea4f1283ff4733892f21b2697c6346e5a4781d843ce74243012d3d');
+    setProofJournalDigestHex('9cc78c0dba76766ca7b38951ca22cde1e30ce503325994d4d63f994068244210');
+    setProofIncidentIdHex('02a25470d08ac6dd6a2ad7f057aa612ab5cae04ada0dbeeaa0d07b177cfc2561');
+    setProofSendTx(false);
+    setVerifyOutput(null);
+  }
+
   async function executeVerifyCall(payload: {
     target: 'router' | 'verifier' | 'registry';
     seal_hex: string;
@@ -236,7 +257,10 @@ export default function App() {
     setBusyVerify(true);
     setVerifyOutput(null);
     try {
-      const { body } = await api.verifyProof(payload);
+      const { body } = await api.verifyProof({
+        ...payload,
+        writeToken: payload.sendTransaction ? writeToken.trim() || undefined : undefined,
+      });
       await refreshIncidents();
       if (body.accepted) {
         setVerifyOutput({
@@ -324,22 +348,42 @@ export default function App() {
             <Cpu size={13} />
             Zero Mock Proofs
           </span>
+          {health?.runtime_security && (
+            <span className={`pill ${health.runtime_security.signing_configured ? 'blue' : 'amber'}`}>
+              {!health.runtime_security.signing_configured
+                ? 'Read-Only & Simulate Mode'
+                : health.runtime_security.write_auth_required
+                  ? 'Write-Token Protected'
+                  : 'Local Testnet Signing'}
+            </span>
+          )}
         </div>
       </header>
 
       <div className="honesty-banner">
         <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: 2 }} />
         <div>
-          <strong>Cryptographic Status & Trust Boundary:</strong> Deterministic evaluation executes the real{' '}
+          <strong>Cryptographic & Runtime Status:</strong> Deterministic evaluation executes the real{' '}
           <code>airtrace-core</code> Rust <code>#![no_std]</code> fixed-point engine (identical to the RISC Zero{' '}
           <code>3.2.0</code> guest), and the adapted BN254 Groth16 verifier stack (<code>0x2f34b762</code>, trusted
           setup <code>2026-12-01.1</code>) plus <code>AirtraceIncidentRegistry</code> are <strong>LIVE on Stellar
-          Protocol 30 Testnet</strong>. Because local Groth16 STARK-to-SNARK proving requires a remote Linux{' '}
-          <code>x86_64</code> AVX2+ server (16–32 GB RAM), newly anchored incidents are explicitly marked{' '}
-          <strong>Awaiting Remote Groth16 Proof</strong> until a genuine seal is attached — dev-mode and mock
-          receipts are strictly prohibited.
+          Protocol 30 Testnet</strong> (Mainnet disabled). Expensive Groth16 proving runs strictly off-server —
+          dev-mode and mock receipts are prohibited.
+          {health?.runtime_security?.storage?.note ? ` ${health.runtime_security.storage.note}` : ''}
         </div>
       </div>
+
+      {health?.runtime_security?.write_auth_required && health.runtime_security.signing_configured && (
+        <div style={{ marginTop: 12, display: 'flex', alignItems: 'center', gap: 10, maxWidth: 460 }}>
+          <label style={{ margin: 0, whiteSpace: 'nowrap' }}>Authorized Write Token (optional):</label>
+          <input
+            type="password"
+            placeholder="X-Airtrace-Write-Token for signed Testnet tx"
+            value={writeToken}
+            onChange={(e) => setWriteToken(e.target.value)}
+          />
+        </div>
+      )}
 
       <nav className="tabs">
         <button className={`tab-btn ${tab === 'lab' ? 'active' : ''}`} onClick={() => setTab('lab')}>
@@ -955,6 +999,14 @@ export default function App() {
             </div>
 
             <div className="btn-row">
+              <button
+                type="button"
+                className="btn success sm"
+                disabled={busyVerify}
+                onClick={loadVerifiedSampleProof}
+              >
+                <CheckCircle2 size={14} /> Load Genuine Verified RISC Zero 3.2.0 Proof (Run 51934505275)
+              </button>
               <button
                 type="button"
                 className="btn primary"

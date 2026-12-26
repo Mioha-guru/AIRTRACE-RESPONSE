@@ -1,4 +1,5 @@
-import express from 'express';
+import crypto from 'crypto';
+import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import fs from 'fs';
 import path from 'path';
@@ -6,11 +7,12 @@ import { z } from 'zod';
 import { CONFIG } from './config';
 import { DEMO_PRESETS, POLICY_V1, POLICY_V2 } from './presets';
 import { runDeterministicRustEval } from './evaluator';
-import { IncidentStore } from './store';
+import { IncidentStore, StoredIncident } from './store';
 import {
   anchorIncidentOnTestnet,
   fetchTestnetLedgerStatus,
   getOnChainIncident,
+  listOnChainIncidents,
   queryLiveVerifierStatus,
   verifyProofOnTestnet,
 } from './stellar';
@@ -53,10 +55,124 @@ const verifyProofSchema = z.object({
   sendTransaction: z.boolean().default(false),
 });
 
-export function createApp(store: IncidentStore = new IncidentStore()) {
+function createSlidingWindowLimiter(maxHits: number, windowMs: number) {
+  const buckets = new Map<string, number[]>();
+  return (req: Request, res: Response, next: NextFunction) => {
+    const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    const now = Date.now();
+    const hits = (buckets.get(ip) ?? []).filter((t) => now - t < windowMs);
+    if (hits.length >= maxHits) {
+      const retryAfterSec = Math.max(1, Math.ceil((windowMs - (now - hits[0])) / 1000));
+      res.setHeader('Retry-After', String(retryAfterSec));
+      res.status(429).json({
+        ok: false,
+        error_code: 'RATE_LIMIT_EXCEEDED',
+        message: `Rate limit exceeded (${maxHits} requests per ${Math.round(windowMs / 1000)}s). Retry after ${retryAfterSec}s.`,
+      });
+      return;
+    }
+    hits.push(now);
+    buckets.set(ip, hits);
+    next();
+  };
+}
+
+function timingSafeEquals(a: string, b: string): boolean {
+  const aBuf = Buffer.from(a, 'utf8');
+  const bBuf = Buffer.from(b, 'utf8');
+  if (aBuf.length !== bBuf.length) return false;
+  return crypto.timingSafeEqual(aBuf, bBuf);
+}
+
+export interface AppSecurityOverrides {
+  writeToken?: string | null;
+  writeAuthRequired?: boolean;
+  signingConfigured?: boolean;
+  readRateLimitPerMin?: number;
+  writeTxRateLimitPerHour?: number;
+}
+
+export function createApp(
+  store: IncidentStore = new IncidentStore(),
+  securityOverrides: AppSecurityOverrides = {}
+) {
+  const sec = {
+    writeToken:
+      securityOverrides.writeToken !== undefined
+        ? securityOverrides.writeToken
+        : CONFIG.security.writeToken,
+    writeAuthRequired:
+      securityOverrides.writeAuthRequired !== undefined
+        ? securityOverrides.writeAuthRequired
+        : CONFIG.security.writeAuthRequired,
+    signingConfigured:
+      securityOverrides.signingConfigured !== undefined
+        ? securityOverrides.signingConfigured
+        : CONFIG.security.signingConfigured,
+    readRateLimitPerMin:
+      securityOverrides.readRateLimitPerMin ?? CONFIG.security.readRateLimitPerMin,
+    writeTxRateLimitPerHour:
+      securityOverrides.writeTxRateLimitPerHour ?? CONFIG.security.writeTxRateLimitPerHour,
+  };
+
   const app = express();
+  app.set('trust proxy', 1);
+  app.disable('x-powered-by');
   app.use(cors());
-  app.use(express.json({ limit: '2mb' }));
+  app.use(express.json({ limit: '512kb' }));
+
+  // Baseline HTTP security headers
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    next();
+  });
+
+  const apiLimiter = createSlidingWindowLimiter(sec.readRateLimitPerMin, 60_000);
+  const signedTxLimiter = createSlidingWindowLimiter(sec.writeTxRateLimitPerHour, 3_600_000);
+  app.use('/api', apiLimiter);
+
+  function checkWriteAuthorization(req: Request, res: Response): boolean {
+    if (!sec.signingConfigured) {
+      res.status(403).json({
+        ok: false,
+        error_code: 'READ_ONLY_MODE',
+        message:
+          'Public deployment is running in Read-Only & Simulation mode (no Testnet signing key mounted). Deterministic Rust evaluation, live Testnet reads, and live proof/selector simulations remain fully operational.',
+      });
+      return false;
+    }
+
+    if (!sec.writeAuthRequired) return true;
+
+    if (!sec.writeToken) {
+      res.status(403).json({
+        ok: false,
+        error_code: 'WRITE_AUTH_NOT_CONFIGURED',
+        message:
+          'Signed Testnet transaction endpoints are disabled in production unless AIRTRACE_WRITE_TOKEN is configured.',
+      });
+      return false;
+    }
+
+    const headerToken =
+      req.header('x-airtrace-write-token')?.trim() ||
+      req.header('authorization')?.replace(/^Bearer\s+/i, '').trim() ||
+      '';
+
+    if (!headerToken || !timingSafeEquals(headerToken, sec.writeToken)) {
+      res.status(401).json({
+        ok: false,
+        error_code: 'UNAUTHORIZED_WRITE',
+        message:
+          'Valid X-Airtrace-Write-Token (or Authorization: Bearer) is required to submit signed Stellar Testnet transactions.',
+      });
+      return false;
+    }
+    return true;
+  }
 
   app.get('/api/health', async (_req, res) => {
     const rpc = await fetchTestnetLedgerStatus();
@@ -70,9 +186,28 @@ export function createApp(store: IncidentStore = new IncidentStore()) {
         dev_mode_prohibited: true,
         local_groth16_proving_available: false,
         proving_status_note:
-          'Production RISC Zero 3.2.0 Groth16 verifier stack is LIVE on Stellar Protocol 30 Testnet. Local workstation lacks AVX2 and 16-32 GB RAM; remote Linux x86_64 AVX2+ proving is required to generate genuine Groth16 seals.',
+          'Production RISC Zero 3.2.0 Groth16 verifier stack is LIVE on Stellar Protocol 30 Testnet. Expensive Groth16 proving runs strictly off-server (e.g., GitHub Actions x86_64 AVX2+ runner or remote Linux prover), never inside the web server.',
       },
-      contracts: CONFIG.stellar,
+      runtime_security: {
+        mainnet_disabled: CONFIG.security.mainnetDisabled,
+        signing_configured: sec.signingConfigured,
+        write_auth_required: sec.writeAuthRequired,
+        storage: CONFIG.storage,
+      },
+      contracts: {
+        network: CONFIG.stellar.network,
+        rpcUrl: CONFIG.stellar.rpcUrl,
+        explorerBaseUrl: CONFIG.stellar.explorerBaseUrl,
+        deployerPublicAddress: CONFIG.stellar.deployerPublicAddress,
+        risc0Version: CONFIG.stellar.risc0Version,
+        risc0TrustedSetup: CONFIG.stellar.risc0TrustedSetup,
+        risc0SelectorHex: CONFIG.stellar.risc0SelectorHex,
+        timelockId: CONFIG.stellar.timelockId,
+        routerId: CONFIG.stellar.routerId,
+        groth16VerifierId: CONFIG.stellar.groth16VerifierId,
+        emergencyStopId: CONFIG.stellar.emergencyStopId,
+        incidentRegistryId: CONFIG.stellar.incidentRegistryId,
+      },
       testnet_rpc: rpc,
     });
   });
@@ -83,7 +218,20 @@ export function createApp(store: IncidentStore = new IncidentStore()) {
       queryLiveVerifierStatus(),
     ]);
     res.json({
-      contracts: CONFIG.stellar,
+      contracts: {
+        network: CONFIG.stellar.network,
+        rpcUrl: CONFIG.stellar.rpcUrl,
+        explorerBaseUrl: CONFIG.stellar.explorerBaseUrl,
+        deployerPublicAddress: CONFIG.stellar.deployerPublicAddress,
+        risc0Version: CONFIG.stellar.risc0Version,
+        risc0TrustedSetup: CONFIG.stellar.risc0TrustedSetup,
+        risc0SelectorHex: CONFIG.stellar.risc0SelectorHex,
+        timelockId: CONFIG.stellar.timelockId,
+        routerId: CONFIG.stellar.routerId,
+        groth16VerifierId: CONFIG.stellar.groth16VerifierId,
+        emergencyStopId: CONFIG.stellar.emergencyStopId,
+        incidentRegistryId: CONFIG.stellar.incidentRegistryId,
+      },
       testnet_rpc: rpc,
       live_on_chain: verifier,
     });
@@ -119,27 +267,50 @@ export function createApp(store: IncidentStore = new IncidentStore()) {
     }
   });
 
-  app.get('/api/incidents', (_req, res) => {
+  app.get('/api/incidents', async (req, res) => {
+    let incidents: StoredIncident[] = store.listIncidents();
+    if (req.query.sync === 'true' || incidents.length === 0) {
+      const onChain = await listOnChainIncidents();
+      const byId = new Map<string, StoredIncident>();
+      for (const item of onChain) byId.set(item.incident_id_hex, item);
+      for (const local of incidents) {
+        const chain = byId.get(local.incident_id_hex);
+        if (chain) {
+          byId.set(local.incident_id_hex, {
+            ...local,
+            proof_status: chain.proof_status,
+            verified_image_id_hex: chain.verified_image_id_hex ?? local.verified_image_id_hex,
+            verified_selector_hex: chain.verified_selector_hex ?? local.verified_selector_hex,
+          });
+        } else {
+          byId.set(local.incident_id_hex, local);
+        }
+      }
+      incidents = Array.from(byId.values()).sort((a, b) =>
+        b.created_at.localeCompare(a.created_at)
+      );
+    }
     res.json({
-      incidents: store.listIncidents(),
+      storage: CONFIG.storage,
+      incidents,
       verification_logs: store.listVerificationLogs(),
     });
   });
 
   app.get('/api/incidents/:id', async (req, res) => {
     const incident = store.getIncident(req.params.id);
-    if (!incident) {
+    const onChain =
+      req.query.refresh === 'true' || !incident
+        ? await getOnChainIncident(req.params.id)
+        : null;
+    if (!incident && !onChain) {
       res.status(404).json({ ok: false, message: 'Incident not found' });
       return;
     }
-    const onChain =
-      req.query.refresh === 'true'
-        ? await getOnChainIncident(incident.incident_id_hex)
-        : null;
-    res.json({ incident, on_chain: onChain });
+    res.json({ incident: incident ?? null, on_chain: onChain });
   });
 
-  app.post('/api/incidents', async (req, res) => {
+  app.post('/api/incidents', async (req, res, next) => {
     const parsed = createIncidentSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({
@@ -148,6 +319,16 @@ export function createApp(store: IncidentStore = new IncidentStore()) {
         message: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '),
       });
       return;
+    }
+
+    if (parsed.data.anchorOnTestnet) {
+      if (!checkWriteAuthorization(req, res)) return;
+      let rateLimited = false;
+      signedTxLimiter(req, res, () => {
+        rateLimited = false;
+      });
+      if (res.headersSent) return;
+      void rateLimited;
     }
 
     try {
@@ -174,7 +355,6 @@ export function createApp(store: IncidentStore = new IncidentStore()) {
       );
 
       if (!anchor.ok) {
-        // Handle idempotent replay cleanly if already anchored on-chain
         if (anchor.sorobanError?.includes('#100')) {
           const existing = store.getIncident(evalRes.incident_id_hex);
           res.status(409).json({
@@ -211,11 +391,7 @@ export function createApp(store: IncidentStore = new IncidentStore()) {
         explorer_url: anchor.explorerUrl,
       });
     } catch (err) {
-      res.status(500).json({
-        ok: false,
-        error_code: 'INTERNAL_ERROR',
-        message: String(err),
-      });
+      next(err);
     }
   });
 
@@ -232,6 +408,12 @@ export function createApp(store: IncidentStore = new IncidentStore()) {
 
     const { target, seal_hex, image_id_hex, journal_digest_hex, incident_id_hex, sendTransaction } =
       parsed.data;
+
+    if (sendTransaction) {
+      if (!checkWriteAuthorization(req, res)) return;
+      signedTxLimiter(req, res, () => {});
+      if (res.headersSent) return;
+    }
 
     if (target === 'registry' && !incident_id_hex) {
       res.status(400).json({
@@ -290,7 +472,7 @@ export function createApp(store: IncidentStore = new IncidentStore()) {
     });
   });
 
-  // Serve built React frontend in single-command production/demo mode when available
+  // Serve built React frontend in single-command / Render production mode
   const frontendDist = path.join(CONFIG.repoRoot, 'frontend', 'dist');
   if (fs.existsSync(frontendDist)) {
     app.use(express.static(frontendDist));

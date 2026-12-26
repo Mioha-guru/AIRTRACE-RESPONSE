@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "start": "tsx src/server.ts",
-    "build": "tsc --noEmit",
+    "start:prod": "node dist/server.js",
+    "build": "tsc",
     "test": "tsx --test tests/api.test.ts",
     "test:testnet": "tsx tests/testnet-e2e.ts"
   },

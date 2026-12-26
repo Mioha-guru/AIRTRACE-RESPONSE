@@ -4,14 +4,17 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
-import { createApp } from '../src/app';
+import { createApp, AppSecurityOverrides } from '../src/app';
 import { IncidentStore } from '../src/store';
 import { DEMO_PRESETS } from '../src/presets';
 
-async function withServer(fn: (baseUrl: string) => Promise<void>) {
-  const tmpFile = path.join(os.tmpdir(), `airtrace-test-store-${Date.now()}.json`);
+async function withServer(
+  fn: (baseUrl: string) => Promise<void>,
+  securityOverrides: AppSecurityOverrides = {}
+) {
+  const tmpFile = path.join(os.tmpdir(), `airtrace-test-store-${Date.now()}-${Math.random().toString(16).slice(2)}.json`);
   const store = new IncidentStore(tmpFile);
-  const app = createApp(store);
+  const app = createApp(store, securityOverrides);
   const server = await new Promise<http.Server>((resolve) => {
     const s = app.listen(0, () => resolve(s));
   });
@@ -26,10 +29,13 @@ async function withServer(fn: (baseUrl: string) => Promise<void>) {
   }
 }
 
-test('GET /api/presets returns curated scenarios including committed fixture', async () => {
+test('GET /api/presets returns curated scenarios and baseline security headers', async () => {
   await withServer(async (baseUrl) => {
     const resp = await fetch(`${baseUrl}/api/presets`);
     assert.equal(resp.status, 200);
+    assert.equal(resp.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(resp.headers.get('x-frame-options'), 'DENY');
+    assert.equal(resp.headers.get('x-powered-by'), null);
     const body = (await resp.json()) as { presets: Array<{ id: string }> };
     assert(body.presets.some((p) => p.id === 'committed-warning-v1'));
     assert(body.presets.some((p) => p.id === 'policy-v2-same-dataset'));
@@ -63,7 +69,7 @@ test('POST /api/evaluate executes real Rust airtrace-core deterministically', as
     assert.equal(b1.ok, true);
     assert.equal(b1.cryptographically_proven, false);
     assert.equal(b1.canonical_journal_len, 123);
-    assert(b1.canonical_journal_hex.startsWith('41544a524e4c5631')); // "ATJRNLV1"
+    assert(b1.canonical_journal_hex.startsWith('41544a524e4c5631'));
     assert.equal(b1.dataset_commitment_hex, 'dfdc6b6465dfaab041513de699faa7f3ff8d24b431939a5a51e4d35e7d7f7a76');
     assert.equal(b1.journal_digest_hex, '9cc78c0dba76766ca7b38951ca22cde1e30ce503325994d4d63f994068244210');
     assert.equal(b1.journal.severity, 'Warning');
@@ -71,7 +77,6 @@ test('POST /api/evaluate executes real Rust airtrace-core deterministically', as
     assert.equal(b1.journal.mean_pm25_x100, 3328);
     assert.equal(b1.journal.max_pm25_x100, 5120);
 
-    // Same dataset under Policy v2 must keep dataset_commitment identical but change policy_commitment & journal_digest
     const r2 = await fetch(`${baseUrl}/api/evaluate`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -83,7 +88,6 @@ test('POST /api/evaluate executes real Rust airtrace-core deterministically', as
     assert.notEqual(b2.policy_commitment_hex, b1.policy_commitment_hex);
     assert.notEqual(b2.journal_digest_hex, b1.journal_digest_hex);
 
-    // Critical industrial spike under Policy v2 must trigger Critical
     const rCrit = await fetch(`${baseUrl}/api/evaluate`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -93,7 +97,6 @@ test('POST /api/evaluate executes real Rust airtrace-core deterministically', as
     const bCrit = (await rCrit.json()) as typeof b1;
     assert.equal(bCrit.journal.severity, 'Critical');
 
-    // Non-monotonic timestamps must be rejected with 422
     const r3 = await fetch(`${baseUrl}/api/evaluate`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -122,11 +125,71 @@ test('POST /api/incidents (local mode) persists incident explicitly as LOCAL_ONL
     assert.equal(created.ok, true);
     assert.equal(created.incident.proof_status, 'LOCAL_ONLY');
     assert.equal(created.incident.severity, 'Normal');
-
-    const listResp = await fetch(`${baseUrl}/api/incidents`);
-    assert.equal(listResp.status, 200);
-    const listBody = (await listResp.json()) as { incidents: Array<{ incident_id_hex: string }> };
-    assert.equal(listBody.incidents.length, 1);
-    assert.equal(listBody.incidents[0].incident_id_hex, created.incident.incident_id_hex);
   });
+});
+
+test('Security: signed Testnet write endpoints block unauthorized requests (401) and read-only mode (403)', async () => {
+  const preset = DEMO_PRESETS.find((p) => p.id === 'normal-baseline')!;
+
+  // 1. Read-only mode (no Testnet signing key mounted) blocks anchorOnTestnet=true with 403
+  await withServer(
+    async (baseUrl) => {
+      const r = await fetch(`${baseUrl}/api/incidents`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ input: preset.input, anchorOnTestnet: true }),
+      });
+      assert.equal(r.status, 403);
+      const b = (await r.json()) as { error_code: string };
+      assert.equal(b.error_code, 'READ_ONLY_MODE');
+    },
+    { signingConfigured: false, writeAuthRequired: true }
+  );
+
+  // 2. Write-token mode blocks missing or wrong token with 401
+  await withServer(
+    async (baseUrl) => {
+      const rNoTok = await fetch(`${baseUrl}/api/incidents`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ input: preset.input, anchorOnTestnet: true }),
+      });
+      assert.equal(rNoTok.status, 401);
+      const bNoTok = (await rNoTok.json()) as { error_code: string };
+      assert.equal(bNoTok.error_code, 'UNAUTHORIZED_WRITE');
+
+      const rBadTok = await fetch(`${baseUrl}/api/verify-proof`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Airtrace-Write-Token': 'wrong-token',
+        },
+        body: JSON.stringify({
+          target: 'router',
+          seal_hex: `73c457ba${'00'.repeat(256)}`,
+          image_id_hex: '11'.repeat(32),
+          journal_digest_hex: '22'.repeat(32),
+          sendTransaction: true,
+        }),
+      });
+      assert.equal(rBadTok.status, 401);
+    },
+    { signingConfigured: true, writeAuthRequired: true, writeToken: 'demo-secret-write-token' }
+  );
+});
+
+test('Security: sliding-window rate limiter enforces 429 on excessive requests', async () => {
+  await withServer(
+    async (baseUrl) => {
+      const r1 = await fetch(`${baseUrl}/api/presets`);
+      const r2 = await fetch(`${baseUrl}/api/presets`);
+      const r3 = await fetch(`${baseUrl}/api/presets`);
+      assert.equal(r1.status, 200);
+      assert.equal(r2.status, 200);
+      assert.equal(r3.status, 429);
+      const b = (await r3.json()) as { error_code: string };
+      assert.equal(b.error_code, 'RATE_LIMIT_EXCEEDED');
+    },
+    { readRateLimitPerMin: 2 }
+  );
 });

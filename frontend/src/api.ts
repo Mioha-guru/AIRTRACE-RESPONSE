@@ -43,6 +43,17 @@ export interface HealthResponse {
     local_groth16_proving_available: boolean;
     proving_status_note: string;
   };
+  runtime_security?: {
+    mainnet_disabled: boolean;
+    signing_configured: boolean;
+    write_auth_required: boolean;
+    storage: {
+      mode: string;
+      isEphemeralFilesystem: boolean;
+      postgresSchemaPath: string;
+      note: string;
+    };
+  };
   contracts: {
     network: 'testnet';
     rpcUrl: string;
@@ -202,10 +213,12 @@ export const api = {
     if (!r.ok) throw new Error(`Incident lookup failed (${r.status})`);
     return r.json();
   },
-  async createIncident(input: EvaluationInput, anchorOnTestnet: boolean) {
+  async createIncident(input: EvaluationInput, anchorOnTestnet: boolean, writeToken?: string) {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (writeToken) headers['X-Airtrace-Write-Token'] = writeToken;
     const r = await fetch('/api/incidents', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify({ input, anchorOnTestnet }),
     });
     const body = await r.json();
@@ -218,11 +231,15 @@ export const api = {
     journal_digest_hex: string;
     incident_id_hex?: string;
     sendTransaction: boolean;
+    writeToken?: string;
   }) {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (payload.writeToken) headers['X-Airtrace-Write-Token'] = payload.writeToken;
+    const { writeToken: _omit, ...rest } = payload;
     const r = await fetch('/api/verify-proof', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+      headers,
+      body: JSON.stringify(rest),
     });
     const body = await r.json();
     return { status: r.status, body };

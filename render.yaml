@@ -1,0 +1,33 @@
+services:
+  - type: web
+    name: airtrace-response
+    runtime: docker
+    plan: free
+    region: oregon
+    branch: main
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: STELLAR_NETWORK
+        value: testnet
+      - key: STELLAR_RPC_URL
+        value: https://soroban-testnet.stellar.org
+      - key: TIMELOCK_CONTRACT_ID
+        value: CDYUK4IQTLKPCSFYMI2SPSFOPEBUN43VB6ZW2P7A4GHLGO5W4ZELJPX4
+      - key: ROUTER_CONTRACT_ID
+        value: CDNV3NDET4IFCCNPEKRFPUSRPBHSOBWAUTWTKRJWEHELKOESA2WMWDG6
+      - key: GROTH16_VERIFIER_CONTRACT_ID
+        value: CC5QOMDC3ZXPFD7WMARTQIUBHO2PAUW4VY57DHT4UXDT4V6524VBKWYK
+      - key: EMERGENCY_STOP_CONTRACT_ID
+        value: CBIRBJ5OUIZYTMLUNZYU5T5YO5QAMK2AIXTJZBW5MUY2H4O4SYHZCUC2
+      - key: INCIDENT_REGISTRY_CONTRACT_ID
+        value: CBTSZ2VBANWTMLZSVPHR6YQYAWI4AI5FYB2FZJ52JZVDLMRBBDOSZLUO
+      - key: STELLAR_DEPLOYER_ADDRESS
+        value: GCQJZL2ZX4JZSCQCQVTG7MW2DI7I6GOETLD63MZEPZBCYT3QF4LDRVHW
+      # Optional: set in Render Dashboard ONLY if you want authenticated Testnet write transactions.
+      # Leave unset to run safely in Read-Only + Live Testnet Simulation + Rust Eval mode.
+      - key: STELLAR_SECRET_KEY
+        sync: false
+      - key: AIRTRACE_WRITE_TOKEN
+        sync: false
