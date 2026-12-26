@@ -4,7 +4,7 @@
 #   1. Native Linux Rust evaluator binary (airtrace-eval — airtrace-core #![no_std])
 #   2. Built React + TypeScript frontend static bundle (frontend/dist)
 #   3. Compiled Express + TypeScript backend (backend/dist)
-#   4. Official stellar-cli 30.1.0 Linux x86_64 binary for live Stellar Protocol 30 Testnet RPC
+#   4. Official stellar-cli 30.1.0 Linux x86_64 binary + required libdbus-1-3 & libudev1
 #
 # NOTE: Expensive RISC Zero 3.2.0 Groth16 proving is intentionally EXCLUDED from
 # this web server image and runs strictly off-server (e.g., GitHub Actions / remote prover).
@@ -12,11 +12,9 @@
 # ── Stage 1: Build native Linux Rust deterministic evaluator (airtrace-eval ONLY) ──
 FROM rust:1-slim-bookworm AS rust-builder
 WORKDIR /build/prover
-COPY prover/Cargo.toml prover/Cargo.lock ./
 COPY prover/core ./core
 COPY prover/cli ./cli
-# Create minimal workspace manifest scoped to core + cli so risc0-zkvm / host / guest are never downloaded
-RUN printf '[workspace]\nmembers = ["core", "cli"]\nresolver = "2"\n\n[workspace.package]\nversion = "0.1.0"\nedition = "2021"\nlicense = "Apache-2.0"\n\n[workspace.dependencies]\nairtrace-core = { path = "core" }\nhex = "0.4.3"\nserde = { version = "1.0.228", default-features = false, features = ["derive", "alloc"] }\nserde_json = "1.0.145"\nsha2 = { version = "0.10.9", default-features = false }\n' > Cargo.toml \
+RUN printf '[workspace]\nmembers = ["core", "cli"]\nresolver = "2"\n\n[workspace.package]\nversion = "0.1.0"\nedition = "2021"\nlicense = "Apache-2.0"\n\n[workspace.dependencies]\nairtrace-core = { path = "core" }\nhex = "=0.4.3"\nserde = { version = "=1.0.228", default-features = false, features = ["derive", "alloc"] }\nserde_json = "=1.0.145"\nsha2 = { version = "=0.10.9", default-features = false }\n' > Cargo.toml \
  && cargo build --release -p airtrace-eval \
  && strip target/release/airtrace-eval
 
@@ -48,7 +46,7 @@ ENV NODE_ENV=production \
     AIRTRACE_STORE_PATH=/tmp/airtrace-data/store.json
 
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates curl \
+ && apt-get install -y --no-install-recommends ca-certificates curl libdbus-1-3 libudev1 \
  && curl -fsSL "https://github.com/stellar/stellar-cli/releases/download/v${STELLAR_CLI_VERSION}/stellar-cli-${STELLAR_CLI_VERSION}-x86_64-unknown-linux-gnu.tar.gz" \
     | tar -xz -C /usr/local/bin stellar \
  && chmod +x /usr/local/bin/stellar \
