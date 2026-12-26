@@ -8,26 +8,60 @@ on:
         required: true
         default: 'fixtures/sample_pm25_incident.json'
 
+permissions:
+  contents: read
+
 jobs:
   prove-groth16:
     name: Build Guest ELF & Generate Genuine RISC Zero 3.2.0 Groth16 Proof
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Verify x86_64 AVX2 hardware and free disk space
+      - name: Preflight — Verify x86_64 AVX2, RAM, reclaim disk, and configure swap
         run: |
-          uname -m
-          grep -m1 -oE 'avx2|adx|bmi2' /proc/cpuinfo | sort -u
+          set -euo pipefail
+          echo "=== CPU & Architecture ==="
+          uname -a
+          nproc
+          grep -m1 -oE 'avx2|adx|bmi2|sha_ni' /proc/cpuinfo | sort -u
+          grep -q 'avx2' /proc/cpuinfo || { echo "ERROR: AVX2 required"; exit 1; }
+
+          echo "=== Initial Memory & Disk ==="
           free -h
-          # Reclaim runner disk space for Rust + RISC Zero 3.2.0 + Docker Groth16 image
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL || true
+          df -h
+
+          echo "=== Reclaim Disk Space on Runner ==="
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL /usr/local/share/boost || true
+          docker system prune -af || true
           df -h /
 
-      - name: Install Rust stable and pinned RISC Zero 3.2.0 toolchain
+          echo "=== Configure 12 GB Swapfile for 16 GB Runner OOM Safety ==="
+          SWAP_PATH="/swapfile"
+          if [ -d /mnt ] && [ "$(df -BG --output=avail /mnt | tail -1 | tr -dc '0-9')" -ge 14 ]; then
+            SWAP_PATH="/mnt/swapfile"
+          fi
+          sudo fallocate -l 12G "$SWAP_PATH"
+          sudo chmod 600 "$SWAP_PATH"
+          sudo mkswap "$SWAP_PATH"
+          sudo swapon "$SWAP_PATH"
+          free -h
+          df -h /
+
+      - name: Verify native Linux build tools & Docker
         run: |
+          set -euo pipefail
+          gcc --version
+          rustc --version
+          cargo --version
+          docker --version
+          docker info --format '{{.ServerVersion}}'
+
+      - name: Install pinned RISC Zero 3.2.0 toolchain via rzup
+        run: |
+          set -euo pipefail
           curl -L https://risczero.com/install | bash
           echo "$HOME/.risc0/bin" >> "$GITHUB_PATH"
           export PATH="$HOME/.risc0/bin:$PATH"
@@ -35,23 +69,52 @@ jobs:
           rzup install cargo-risczero 3.2.0
           rzup install r0vm 3.2.0
           rzup install rust
+          rzup show
+          rustup toolchain list
           cargo risczero --version
           r0vm --version
 
       - name: Pull official RISC Zero 3.2.0 Groth16 prover image (2026-12-01.1)
         run: |
+          set -euo pipefail
           docker pull risczero/risc0-groth16-prover:v2026-12-01.1
           docker images --digests risczero/risc0-groth16-prover
 
       - name: Build guest ELF + host and generate genuine Groth16 proof (NO dev mode)
         working-directory: prover
+        env:
+          RUST_LOG: info
         run: |
+          set -euo pipefail
           unset RISC0_DEV_MODE
+          export PATH="$HOME/.risc0/bin:$PATH"
           cargo test -p airtrace-core --locked
           cargo build --release --locked -p airtrace-host
-          cargo run --release --locked -p airtrace-host -- \
+          time cargo run --release --locked -p airtrace-host -- \
             "${{ inputs.fixture_path }}" \
             proof-bundle.json
+
+          echo "=== Proof Bundle Integrity Check ==="
+          python3 - <<'PY'
+          import hashlib, json
+          with open("proof-bundle.json", "r", encoding="utf-8") as f:
+              b = json.load(f)
+          assert b["risc0_version"] == "3.2.0", b["risc0_version"]
+          assert b["trusted_setup"] == "2026-12-01.1", b["trusted_setup"]
+          assert b["selector_hex"] == "2f34b762", b["selector_hex"]
+          assert len(bytes.fromhex(b["seal_hex"])) == 260
+          assert b["seal_hex"].startswith("2f34b762")
+          assert len(bytes.fromhex(b["image_id_hex"])) == 32
+          j_bytes = bytes.fromhex(b["journal_hex"])
+          assert len(j_bytes) == 123
+          assert hashlib.sha256(j_bytes).hexdigest() == b["journal_digest_hex"]
+          print("VERIFIED_PROOF_BUNDLE_OK")
+          print("selector_hex:", b["selector_hex"])
+          print("image_id_hex:", b["image_id_hex"])
+          print("journal_digest_hex:", b["journal_digest_hex"])
+          print("seal_len_bytes:", len(bytes.fromhex(b["seal_hex"])))
+          print("severity:", b["journal"]["severity"], "triggered:", b["journal"]["incident_triggered"])
+          PY
 
       - name: Upload unsigned proof-bundle.json artifact
         uses: actions/upload-artifact@v4
