@@ -43,7 +43,7 @@ jobs:
         run: |
           cargo build --release -p airtrace-eval --locked
           ./target/release/airtrace-eval fixtures/sample_pm25_incident.json > /tmp/eval.json
-          grep -q '"severity":"Warning"' /tmp/eval.json
+          grep -q '"severity": "Warning"' /tmp/eval.json
           grep -q '9cc78c0dba76766ca7b38951ca22cde1e30ce503325994d4d63f994068244210' /tmp/eval.json
 
   backend-and-frontend:
@@ -111,6 +111,6 @@ jobs:
 
       - name: Verify RISC Zero 3.2.0 pin & disable-dev-mode lock
         run: |
-          grep -q 'risc0-zkvm = { version = "=3.2.0"' prover/Cargo.toml
+          grep -q 'risc0-zkvm = "=3.2.0"' prover/Cargo.toml
           grep -q 'disable-dev-mode' prover/host/Cargo.toml
           grep -q '"version": "3.2.0"' verifier/contracts/groth16-verifier/parameters.json
