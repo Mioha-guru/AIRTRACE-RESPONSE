@@ -25,9 +25,6 @@ services:
         value: CBTSZ2VBANWTMLZSVPHR6YQYAWI4AI5FYB2FZJ52JZVDLMRBBDOSZLUO
       - key: STELLAR_DEPLOYER_ADDRESS
         value: GCQJZL2ZX4JZSCQCQVTG7MW2DI7I6GOETLD63MZEPZBCYT3QF4LDRVHW
-      # Optional: set in Render Dashboard ONLY if you want authenticated Testnet write transactions.
-      # Leave unset to run safely in Read-Only + Live Testnet Simulation + Rust Eval mode.
-      - key: STELLAR_SECRET_KEY
-        sync: false
-      - key: AIRTRACE_WRITE_TOKEN
-        sync: false
+      # Optional write mode: if desired later, add STELLAR_SECRET_KEY (Testnet-only) and
+      # AIRTRACE_WRITE_TOKEN manually in the Render Dashboard -> Environment tab.
+      # By default this Blueprint deploys with zero secrets in Read-Only & Live Simulation mode.
