@@ -60,6 +60,8 @@ jobs:
           docker info --format '{{.ServerVersion}}'
 
       - name: Install pinned RISC Zero 3.2.0 toolchain via rzup
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           curl -L https://risczero.com/install | bash
