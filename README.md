@@ -58,7 +58,7 @@ flowchart LR
 
     subgraph WebServer["Render Free-Tier Docker Container (Read-Only / Zero Secrets Default)"]
         API["Express + TypeScript API<br/>Rate Limits · Zod Validation · Mainnet Lockout"]
-        EVAL["Native Linux Rust Binary<br/>airtrace-eval (airtrace-core #![no_std])"]
+        EVAL["Native Linux Rust Binary<br/>airtrace-eval (airtrace-core no_std)"]
         CLI["stellar-cli 30.1.0<br/>Live RPC Reads & BN254 Simulations"]
     end
 
@@ -77,7 +77,7 @@ flowchart LR
     UI <--> API
     API --> EVAL
     API --> CLI
-    ZK -. "260-byte Groth16 Seal + 123B ATJRNLV1 Journal" .-> REG
+    ZK -.->|"260-byte Groth16 Seal + 123B ATJRNLV1 Journal"| REG
     CLI <--> REG
     CLI <--> RTR
     TL --> RTR

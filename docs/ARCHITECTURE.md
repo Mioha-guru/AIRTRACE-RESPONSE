@@ -10,36 +10,36 @@
 ```mermaid
 flowchart LR
     subgraph Ingestion["1. Off-Chain Data & App Layer"]
-        UI["React + TypeScript\nResponder Dashboard"]
+        UI["React + TypeScript<br/>Responder Dashboard"]
         API["Backend API & Job Orchestrator"]
-        PG[("PostgreSQL\nMetadata & Job Queue")]
+        PG[("PostgreSQL<br/>Metadata & Job Queue")]
     end
 
     subgraph Proving["2. Remote Linux x86_64 AVX2+ Prover (16-32 GB RAM)"]
-        Host["RISC Zero Host Runner\n(risc0-zkvm 3.2.0)"]
-        Guest["Deterministic Rust Guest ELF\n(Fixed-Point Environmental Eval)"]
-        G16["Groth16 Shrink-Wrapper\n(Docker v2026-12-01.1 / CUDA 0.3.0)"]
+        Host["RISC Zero Host Runner<br/>(risc0-zkvm 3.2.0)"]
+        Guest["Deterministic Rust Guest ELF<br/>(Fixed-Point Environmental Eval)"]
+        G16["Groth16 Shrink-Wrapper<br/>(Docker v2026-12-01.1 / CUDA 0.3.0)"]
     end
 
     subgraph Stellar["3. Stellar Soroban (Protocol 30)"]
-        Incident["AIRTRACE Incident Registry\n(image_id allowlist + replay guard)"]
-        Router["RiscZeroVerifierRouter\n(4-byte selector dispatch)"]
-        Estop["EmergencyStop Proxy\n(Guardian permanent pause)"]
-        Verifier["RiscZeroGroth16Verifier\n(Stateless BN254, v3.2.0 / 0x2f34b762)"]
-        Timelock["TimelockController\n(Router governance)"]
+        Incident["AIRTRACE Incident Registry<br/>(image_id allowlist + replay guard)"]
+        Router["RiscZeroVerifierRouter<br/>(4-byte selector dispatch)"]
+        Estop["EmergencyStop Proxy<br/>(Guardian permanent pause)"]
+        Verifier["RiscZeroGroth16Verifier<br/>(Stateless BN254, v3.2.0 / 0x2f34b762)"]
+        Timelock["TimelockController<br/>(Router governance)"]
     end
 
     UI <--> API
     API <--> PG
-    API -->|Dispatch dataset job| Host
+    API -->|"Dispatch dataset job"| Host
     Host --> Guest
-    Guest -->|STARK Receipt + Journal| G16
-    G16 -->|260B Groth16 Seal + journal_digest| API
-    API -->|Submit Soroban Tx| Incident
-    Incident -->|verify(seal, image_id, journal_digest)| Router
-    Router -->|selector 0x2f34b762| Estop
+    Guest -->|"STARK Receipt + Journal"| G16
+    G16 -->|"260B Groth16 Seal + journal_digest"| API
+    API -->|"Submit Soroban Tx"| Incident
+    Incident -->|"verify(seal, image_id, journal_digest)"| Router
+    Router -->|"selector 0x2f34b762"| Estop
     Estop --> Verifier
-    Timelock -.->|Owns / Delayed Updates| Router
+    Timelock -.->|"Owns / Delayed Updates"| Router
 ```
 
 ---
