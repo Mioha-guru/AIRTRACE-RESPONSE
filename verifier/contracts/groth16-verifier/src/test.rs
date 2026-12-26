@@ -267,7 +267,7 @@ fn test_verify_real_risc0_3_2_0_groth16_receipt() {
 
     // 4. Negative case: obsolete vulnerable selector 0x73c457ba must fail with InvalidSelector.
     let mut old_sel = seal_vec.clone();
-    old_sel[0..4].copy_from_slice(&VULNERABLE_V3_0_0_SELECTOR);
+    old_sel[0..4].copy_from_slice(&[0x73, 0xc4, 0x57, 0xba]);
     assert_eq!(
         client.try_verify(&Bytes::from_slice(&env, &old_sel), &image_id, &journal_digest),
         Err(Ok(VerifierError::InvalidSelector))
