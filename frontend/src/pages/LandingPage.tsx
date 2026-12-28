@@ -5,11 +5,13 @@ import {
   Compass,
   ExternalLink,
   FlaskConical,
+  PlayCircle,
   ShieldAlert,
   ShieldCheck,
 } from 'lucide-react';
 import { useAirtrace } from '../context/AirtraceContext';
 import { shortHex } from '../api';
+import { DemoVideoPlayer, DEMO_VIDEO_URL } from '../components/DemoVideoPlayer';
 
 export function LandingPage() {
   const { health, incidents, verifiedEvidence } = useAirtrace();
@@ -201,6 +203,20 @@ export function LandingPage() {
           </div>
         </section>
       </div>
+
+      <section className="card stack" style={{ gap: 14 }}>
+        <div className="card-header" style={{ marginBottom: 0 }}>
+          <h2>
+            <PlayCircle size={17} color="#22d3ee" /> Official 3-Minute Walkthrough Video
+          </h2>
+          <a href={DEMO_VIDEO_URL} target="_blank" rel="noreferrer" className="btn sm">
+            Open on YouTube <ExternalLink size={12} />
+          </a>
+        </div>
+        <div style={{ maxWidth: 880 }}>
+          <DemoVideoPlayer compact />
+        </div>
+      </section>
     </div>
   );
 }

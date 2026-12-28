@@ -10,7 +10,7 @@
 [![RISC Zero 3.2.0](https://img.shields.io/badge/RISC_Zero-3.2.0_%7C_0x2f34b762-6366f1?style=for-the-badge)](docs/evidence/sample_pm25_groth16_proof_3_2_0.json)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-10b981?style=for-the-badge)](LICENSE)
 
-[**Launch Live Platform**](https://airtrace-response.onrender.com) · [**Judge's Guide (PDF)**](docs/AIRTRACE_RESPONSE_JUDGES_GUIDE.pdf) · [**Interactive Truth Challenge**](https://airtrace-response.onrender.com/challenge) · [**Live Health API**](https://airtrace-response.onrender.com/api/health) · [**Verified Proof Artifact**](docs/evidence/sample_pm25_groth16_proof_3_2_0.json)
+[**Launch Live Platform**](https://airtrace-response.onrender.com) · [**Watch 3-Min Demo Video**](https://youtu.be/q4gGn9fMx4c) · [**Judge's Guide (PDF)**](docs/AIRTRACE_RESPONSE_JUDGES_GUIDE.pdf) · [**Interactive Truth Challenge**](https://airtrace-response.onrender.com/challenge) · [**Live Health API**](https://airtrace-response.onrender.com/api/health) · [**Verified Proof Artifact**](docs/evidence/sample_pm25_groth16_proof_3_2_0.json)
 
 </div>
 

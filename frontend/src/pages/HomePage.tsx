@@ -24,6 +24,7 @@ import {
 import { useAirtrace } from '../context/AirtraceContext';
 import { shortHex } from '../api';
 import { AirtraceLogo } from '../components/AirtraceLogo';
+import { DemoVideoPlayer, DEMO_VIDEO_URL } from '../components/DemoVideoPlayer';
 import heroAtmosphere from '../assets/hero-atmosphere.jpg';
 import shotChallenge from '../assets/screenshots/challenge.png';
 import shotIntelligence from '../assets/screenshots/intelligence.png';
@@ -141,6 +142,9 @@ export function HomePage() {
           </Link>
 
           <nav className="lp-nav-links" aria-label="Primary landing navigation">
+            <a href="#demo" className="lp-nav-link">
+              Demo
+            </a>
             <a href="#product" className="lp-nav-link">
               Product
             </a>
@@ -176,6 +180,9 @@ export function HomePage() {
         </div>
 
         <nav className={`lp-mobile-drawer ${menuOpen ? 'lp-open' : ''}`} aria-label="Mobile navigation">
+          <a href="#demo" className="lp-nav-link" onClick={() => setMenuOpen(false)}>
+            Demo Video
+          </a>
           <a href="#product" className="lp-nav-link" onClick={() => setMenuOpen(false)}>
             Product
           </a>
@@ -522,8 +529,28 @@ export function HomePage() {
           </div>
         </section>
 
+        {/* ── Demo Video Walkthrough ── */}
+        <section id="demo" className="lp-section" aria-labelledby="demo-heading">
+          <div className="lp-container">
+            <div className="lp-section-head">
+              <div className="lp-eyebrow">Official Hackathon Walkthrough · 3 Minutes</div>
+              <h2 id="demo-heading" className="lp-section-title">
+                Watch AIRTRACE RESPONSE prove environmental truth live.
+              </h2>
+              <p className="lp-section-desc">
+                See the end-to-end workflow in action—from fixed-point Rust PM2.5 evaluation and
+                tamper detection to live RISC Zero 3.2.0 Groth16 verification on Stellar Protocol
+                30 Testnet.
+              </p>
+            </div>
+            <div style={{ maxWidth: 960, margin: '0 auto' }}>
+              <DemoVideoPlayer />
+            </div>
+          </div>
+        </section>
+
         {/* ── 6. Interactive Product Showcase ── */}
-        <section id="product" className="lp-section" aria-labelledby="product-heading">
+        <section id="product" className="lp-section lp-section-alt" aria-labelledby="product-heading">
           <div className="lp-container">
             <div className="lp-section-head">
               <div className="lp-eyebrow">Working Full-Stack Application</div>
@@ -1079,6 +1106,9 @@ export function HomePage() {
               <Link to="/challenge">Truth Challenge</Link>
               <Link to="/verify">Proof Centre</Link>
               <Link to="/security">Security Command</Link>
+              <a href={DEMO_VIDEO_URL} target="_blank" rel="noreferrer">
+                Demo Video
+              </a>
               <a href={GITHUB_URL} target="_blank" rel="noreferrer">
                 GitHub
               </a>
