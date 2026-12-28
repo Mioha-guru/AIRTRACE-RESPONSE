@@ -77,7 +77,12 @@ export function PolicySimulatorPage() {
         </div>
         <div className="btn-row">
           {presets
-            .filter((p) => p.id !== 'invalid-non-monotonic')
+            .filter(
+              (p, idx, arr) =>
+                p.id !== 'invalid-non-monotonic' &&
+                arr.findIndex((o) => o.input.dataset.dataset_id === p.input.dataset.dataset_id) ===
+                  idx
+            )
             .map((p) => (
               <button
                 key={p.id}
@@ -89,7 +94,7 @@ export function PolicySimulatorPage() {
                   setResult(null);
                 }}
               >
-                {p.input.dataset.dataset_id}
+                {p.input.dataset.region_code} · {p.input.dataset.dataset_id}
               </button>
             ))}
         </div>

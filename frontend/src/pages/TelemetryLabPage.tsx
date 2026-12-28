@@ -386,8 +386,11 @@ export function TelemetryLabPage() {
           <h2><Cpu size={17} /> Deterministic Rust Output &amp; Commitments</h2>
           {!evalResult && (
             <div className="callout cyan">
-              Run <strong>Evaluate Deterministically (Rust)</strong> to execute the compiled{' '}
-              <code>airtrace-eval</code> binary and inspect exact fixed-point outputs and SHA-256 commitments.
+              <div>
+                Run <strong>Evaluate Deterministically (Rust)</strong> to execute the compiled{' '}
+                <code>airtrace-eval</code> binary and inspect exact fixed-point outputs and SHA-256
+                commitments.
+              </div>
             </div>
           )}
 

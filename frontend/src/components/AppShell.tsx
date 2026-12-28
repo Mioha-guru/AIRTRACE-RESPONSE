@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet } from 'react-router-dom';
 import {
   Activity,
+  ArrowLeft,
   Compass,
   Cpu,
   Database,
@@ -17,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAirtrace } from '../context/AirtraceContext';
+import { AirtraceLogo } from './AirtraceLogo';
 
 export function AppShell() {
   const { health } = useAirtrace();
@@ -35,7 +37,7 @@ export function AppShell() {
     {
       label: 'Overview & Experience',
       items: [
-        { to: '/', label: 'Platform Overview', icon: Home, end: true },
+        { to: '/overview', label: 'Platform Overview', icon: Home, end: true },
         { to: '/challenge', label: 'Truth Challenge', icon: Compass, highlight: true },
       ],
     },
@@ -62,11 +64,14 @@ export function AppShell() {
     <div className="shell">
       <aside className={`sidebar ${menuOpen ? 'open' : ''}`}>
         <div className="sidebar-brand">
-          <div className="brand-emblem">AT</div>
-          <div style={{ flex: 1 }}>
-            <div className="brand-title">AIRTRACE RESPONSE</div>
-            <div className="brand-sub">Environmental Proof Protocol</div>
-          </div>
+          <Link
+            to="/"
+            style={{ flex: 1, textDecoration: 'none' }}
+            title="Return to AIRTRACE RESPONSE Homepage"
+            onClick={() => setMenuOpen(false)}
+          >
+            <AirtraceLogo size={34} />
+          </Link>
           <button
             type="button"
             className="mobile-menu-btn"
@@ -103,6 +108,20 @@ export function AppShell() {
         </nav>
 
         <div className="sidebar-footer">
+          <Link
+            to="/"
+            onClick={() => setMenuOpen(false)}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              fontSize: '0.75rem',
+              color: 'var(--cyan)',
+              marginBottom: 8,
+            }}
+          >
+            <ArrowLeft size={12} /> Public Homepage
+          </Link>
           <div className="mono" style={{ color: 'var(--text-secondary)' }}>
             RISC Zero 3.2.0 · 0x2f34b762
           </div>

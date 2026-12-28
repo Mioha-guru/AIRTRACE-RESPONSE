@@ -173,26 +173,26 @@ export function SecurityCommandPage() {
           <div className="kv-list">
             <div className="kv-row">
               <div className="kv-label"><span>RISC Zero Baseline</span><span className="pill emerald">Patched 3.2.0</span></div>
-              <div className="kv-val">
-                Blocks all vulnerable &lt;= 3.1.0 soundness advisories (GHSA-g6qg, GHSA-mm6c, GHSA-2hwm, GHSA-ch2h, GHSA-q269).
+              <div className="kv-prose">
+                Blocks all vulnerable <code>&lt;= 3.1.0</code> soundness advisories (GHSA-g6qg, GHSA-mm6c, GHSA-2hwm, GHSA-ch2h, GHSA-q269).
               </div>
             </div>
             <div className="kv-row">
               <div className="kv-label"><span>Mainnet Lockout</span><span className="pill emerald">Hard Enforced</span></div>
-              <div className="kv-val">
-                STELLAR_NETWORK!=testnet throws fatal startup error; upstream verifier is unaudited.
+              <div className="kv-prose">
+                <code>STELLAR_NETWORK != testnet</code> triggers a fatal startup error; upstream verifier remains unaudited.
               </div>
             </div>
             <div className="kv-row">
               <div className="kv-label"><span>Write Endpoint Protection</span><span className="pill cyan">Token + Rate Limit</span></div>
-              <div className="kv-val">
-                Signing disabled without STELLAR_SECRET_KEY (403 READ_ONLY_MODE); timing-safe X-Airtrace-Write-Token + 10 tx/hr/IP limit.
+              <div className="kv-prose">
+                Signing is disabled without <code>STELLAR_SECRET_KEY</code> (403 Read-Only Mode); authorized writes enforce timing-safe tokens and 10 tx/hr/IP limits.
               </div>
             </div>
             <div className="kv-row">
               <div className="kv-label"><span>Dev-Mode &amp; Mock Prohibition</span><span className="pill emerald">Compile-Time Lock</span></div>
-              <div className="kv-val">
-                prover/host pins risc0-zkvm features=["disable-dev-mode"]; RiscZeroMockVerifier is not deployed.
+              <div className="kv-prose">
+                <code>prover/host</code> locks <code>disable-dev-mode</code> at compile time; <code>RiscZeroMockVerifier</code> is never deployed.
               </div>
             </div>
           </div>

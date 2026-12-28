@@ -231,7 +231,7 @@ export function TruthChallengePage() {
 
       {step === 2 && (
         <section className="card stack">
-          <h2>Step 2 — Try a Covert +0.01 ug/m3 Sensor Edit (`14.20 → 14.21`)</h2>
+          <h2>Step 2 — Try a Covert +0.01 ug/m3 Sensor Edit (<code>14.20 → 14.21</code>)</h2>
           <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.88rem' }}>
             Even a 0.01 ug/m3 tweak that does <em>not</em> change the severity tier completely avalanches
             the SHA-256 <code>dataset_commitment</code> and <code>journal_digest</code>, invalidating any proof bound to the original batch.
@@ -294,7 +294,7 @@ export function TruthChallengePage() {
 
       {step === 4 && (
         <section className="card stack">
-          <h2>Step 4 — Query Live Stellar Protocol 30 Testnet Record (`02a25470...`)</h2>
+          <h2>Step 4 — Query Live Stellar Protocol 30 Testnet Record (<code>02a25470...</code>)</h2>
           <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.88rem' }}>
             Fetch the live immutable record from <code>AirtraceIncidentRegistry</code> on Stellar Testnet
             and verify that its on-chain <code>proof_status</code> equals <code>1</code> (<code>VerifiedGroth16</code>).

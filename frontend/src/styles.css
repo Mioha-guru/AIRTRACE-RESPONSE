@@ -286,54 +286,74 @@ code,
   box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.25);
 }
 
+/* ── Focus Accessibility & Motion Preference ── */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
 /* ── Page Headers & Typography ── */
 .page-header {
   display: flex;
   justify-content: space-between;
-  align-items: flex-end;
-  gap: 16px;
+  align-items: center;
+  gap: 18px;
   flex-wrap: wrap;
-  margin-bottom: 20px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--border);
+  margin-bottom: 22px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid rgba(30, 49, 80, 0.85);
 }
 
 .page-eyebrow {
-  font-size: 0.72rem;
+  font-size: 0.71rem;
   text-transform: uppercase;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.11em;
   color: var(--cyan);
   font-weight: 600;
-  margin-bottom: 4px;
+  margin-bottom: 5px;
 }
 
 .page-title {
   margin: 0;
-  font-size: 1.55rem;
+  font-size: 1.6rem;
   font-weight: 700;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.022em;
+  line-height: 1.2;
 }
 
 .page-desc {
   margin: 6px 0 0;
   color: var(--text-secondary);
-  font-size: 0.9rem;
-  max-width: 760px;
+  font-size: 0.89rem;
+  line-height: 1.55;
+  max-width: 680px;
 }
 
 /* ── Cards & Grids ── */
 .card {
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid rgba(30, 49, 80, 0.9);
   border-radius: var(--radius-lg);
-  padding: 20px;
+  padding: 22px;
 }
 
 .card-subtle {
   background: var(--bg-base);
-  border: 1px solid var(--border);
+  border: 1px solid rgba(30, 49, 80, 0.85);
   border-radius: var(--radius-md);
   padding: 14px 16px;
+  transition: border-color 0.16s ease, background 0.16s ease, transform 0.16s ease;
+}
+
+a.card-subtle:hover {
+  border-color: var(--cyan-border);
+  background: var(--surface-elevated);
+  transform: translateY(-1px);
+  text-decoration: none;
 }
 
 .card-header {
@@ -592,20 +612,33 @@ tr.selected-row {
   font-family: var(--font-mono);
   font-size: 0.77rem;
   color: var(--text);
-  word-break: break-all;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.kv-prose {
+  font-family: var(--font-sans);
+  font-size: 0.83rem;
+  line-height: 1.55;
+  color: var(--text-secondary);
 }
 
 /* ── Banners & Callouts ── */
 .callout {
-  padding: 12px 15px;
+  padding: 13px 16px;
   border-radius: var(--radius-md);
-  font-size: 0.84rem;
-  line-height: 1.5;
+  font-size: 0.85rem;
+  line-height: 1.55;
   display: flex;
   gap: 11px;
   align-items: flex-start;
   border: 1px solid var(--border);
   background: var(--bg-base);
+}
+
+.callout > div {
+  flex: 1;
+  min-width: 0;
 }
 
 .callout.cyan {
@@ -817,5 +850,19 @@ pre.code-box {
   }
   .hero-panel h1 {
     font-size: 1.45rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .nav-link,
+  .card-subtle,
+  .preset-btn,
+  .step-chip,
+  .sidebar {
+    transition: none;
+  }
+  a.card-subtle:hover {
+    transform: none;
   }
 }

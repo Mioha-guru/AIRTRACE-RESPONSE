@@ -103,8 +103,8 @@ export function ProofVerificationPage() {
             <div>
               <label>Execution Mode</label>
               <select value={sendTx ? 'send' : 'sim'} onChange={(e) => setSendTx(e.target.value === 'send')}>
-                <option value="sim">Live Testnet RPC Simulation (--send=no, keyless)</option>
-                <option value="send">Signed Stellar Testnet Tx (--send=yes, authorized)</option>
+                <option value="sim">Live Testnet Simulation (keyless)</option>
+                <option value="send">Signed Testnet Tx (authorized)</option>
               </select>
             </div>
           </div>
@@ -238,15 +238,22 @@ export function ProofVerificationPage() {
 
       {verLogs.length > 0 && (
         <section className="card">
-          <h2>Recent Live On-Chain Verification Audit Log ({verLogs.length})</h2>
-          <div className="table-wrap" style={{ marginTop: 10 }}>
+          <div className="card-header" style={{ marginBottom: 6 }}>
+            <h2>Recent Live On-Chain Verification Audit Log ({verLogs.length})</h2>
+            <span className="pill">Session Verification &amp; Red-Team History</span>
+          </div>
+          <p style={{ margin: '0 0 12px', fontSize: '0.82rem', color: 'var(--muted)' }}>
+            Records every live Stellar Testnet verification call from this session—including both
+            accepted genuine proofs and intentional negative/red-team attack rejections.
+          </p>
+          <div className="table-wrap">
             <table>
               <thead>
                 <tr>
                   <th>Target</th>
                   <th>Selector</th>
                   <th>Journal Digest</th>
-                  <th>Outcome</th>
+                  <th>On-Chain Verifier Verdict</th>
                 </tr>
               </thead>
               <tbody>
@@ -257,9 +264,11 @@ export function ProofVerificationPage() {
                     <td className="mono">{shortHex(l.journal_digest_hex, 8)}</td>
                     <td>
                       {l.accepted ? (
-                        <span className="pill emerald">Accepted (Ok)</span>
+                        <span className="pill emerald">Accepted On-Chain (Ok)</span>
                       ) : (
-                        <span className="pill red">{l.soroban_error ?? 'Rejected'}</span>
+                        <span className="pill amber" title={l.soroban_error ?? 'Rejected on-chain'}>
+                          Blocked On-Chain · {l.soroban_error ?? 'Rejected'}
+                        </span>
                       )}
                     </td>
                   </tr>

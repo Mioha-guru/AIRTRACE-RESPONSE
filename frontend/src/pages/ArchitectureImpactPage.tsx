@@ -57,7 +57,7 @@ export function ArchitectureImpactPage() {
         <div className="grid-2" style={{ marginTop: 14 }}>
           <div className="card-subtle">
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', marginBottom: 6 }}>
-              <span>Soroban CPU Instructions (`verify()`)</span>
+              <span>Soroban CPU Instructions (<code>verify()</code>)</span>
               <span className="mono">32,262,542 / 400,000,000 (8.07%)</span>
             </div>
             <div style={{ height: 10, background: '#0b1220', borderRadius: 999, overflow: 'hidden', border: '1px solid var(--border)' }}>
@@ -66,7 +66,7 @@ export function ArchitectureImpactPage() {
           </div>
           <div className="card-subtle">
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', marginBottom: 6 }}>
-              <span>Soroban Memory Footprint (`verify()`)</span>
+              <span>Soroban Memory Footprint (<code>verify()</code>)</span>
               <span className="mono">216,051 B / 41,943,040 B (0.52%)</span>
             </div>
             <div style={{ height: 10, background: '#0b1220', borderRadius: 999, overflow: 'hidden', border: '1px solid var(--border)' }}>
@@ -101,7 +101,7 @@ export function ArchitectureImpactPage() {
               <tr>
                 <td><strong>Soroban Verifier Stack</strong></td>
                 <td>Timelock-governed Router + EmergencyStop + stateless BN254 Verifier</td>
-                <td>Upstream `stellar-risc0-verifier` is unaudited; Mainnet disabled pending audit</td>
+                <td>Upstream <code>stellar-risc0-verifier</code> is unaudited; Mainnet disabled pending audit</td>
               </tr>
               <tr>
                 <td><strong>Web Server &amp; Storage</strong></td>

@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AirtraceProvider } from './context/AirtraceContext';
 import { AppShell } from './components/AppShell';
+import { HomePage } from './pages/HomePage';
 import { LandingPage } from './pages/LandingPage';
 import { GlobalIntelligencePage } from './pages/GlobalIntelligencePage';
 import { TelemetryLabPage } from './pages/TelemetryLabPage';
@@ -17,8 +18,9 @@ export default function App() {
     <BrowserRouter>
       <AirtraceProvider>
         <Routes>
+          <Route path="/" element={<HomePage />} />
           <Route element={<AppShell />}>
-            <Route path="/" element={<LandingPage />} />
+            <Route path="/overview" element={<LandingPage />} />
             <Route path="/intelligence" element={<GlobalIntelligencePage />} />
             <Route path="/telemetry" element={<TelemetryLabPage />} />
             <Route path="/policy" element={<PolicySimulatorPage />} />
@@ -28,8 +30,8 @@ export default function App() {
             <Route path="/security" element={<SecurityCommandPage />} />
             <Route path="/architecture" element={<ArchitectureImpactPage />} />
             <Route path="/challenge" element={<TruthChallengePage />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </AirtraceProvider>
     </BrowserRouter>

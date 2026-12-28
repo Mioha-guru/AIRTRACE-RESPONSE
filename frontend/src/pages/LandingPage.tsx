@@ -3,13 +3,8 @@ import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   Compass,
-  Cpu,
-  Database,
   ExternalLink,
   FlaskConical,
-  Globe2,
-  Layers,
-  Scale,
   ShieldAlert,
   ShieldCheck,
 } from 'lucide-react';
@@ -22,187 +17,190 @@ export function LandingPage() {
   const verifiedCount = incidents.filter((i) => i.proof_status === 'VERIFIED_GROTH16').length;
   const awaitingCount = incidents.filter((i) => i.proof_status === 'AWAITING_GROTH16_PROOF').length;
 
-  const modules = [
+  const workflows = [
     {
-      to: '/intelligence',
-      title: 'Global Intelligence Centre',
-      desc: 'Geospatial coordinate view of recorded Stellar Testnet incidents and demonstration PM2.5 plumes.',
-      icon: Globe2,
+      to: '/challenge',
+      title: 'Run the 6-Step Truth Challenge',
+      desc: 'Execute deterministic Rust math, trigger a +0.01 ug/m3 hash avalanche, and run live BN254 verification.',
+      icon: Compass,
+      accent: '#10b981',
     },
     {
       to: '/telemetry',
-      title: 'Telemetry Laboratory',
-      desc: 'Edit PM2.5 sensor batches, execute native Rust #![no_std] evaluation, and anchor commitments on Testnet.',
+      title: 'Evaluate Custom PM2.5 Telemetry',
+      desc: 'Edit sensor readings, test Policy v1 vs v2 cutoffs, and inspect 123-byte ATJRNLV1 commitments.',
       icon: FlaskConical,
-    },
-    {
-      to: '/policy',
-      title: 'Policy Simulator',
-      desc: 'Compare versioned threshold policies side-by-side and inspect deterministic SHA-256 commitment deltas.',
-      icon: Scale,
-    },
-    {
-      to: '/incidents',
-      title: 'Incident Explorer',
-      desc: 'Audit anchored & Groth16-verified records with live AirtraceIncidentRegistry Soroban readback.',
-      icon: Database,
-    },
-    {
-      to: '/verify',
-      title: 'Proof Verification Centre',
-      desc: 'Verify our genuine RISC Zero 3.2.0 Groth16 seal live on Stellar Protocol 30 Testnet BN254 host functions.',
-      icon: ShieldCheck,
+      accent: '#22d3ee',
     },
     {
       to: '/security',
-      title: 'Security Command Centre',
-      desc: 'Inspect Timelock + EmergencyStop governance and execute live on-chain rejection proofs (0x73c457ba, forged seals).',
+      title: 'Audit Governance & Red-Team Rejections',
+      desc: 'Inspect all five Stellar Testnet contracts live and verify rejection of forged proofs and 0x73c457ba.',
       icon: ShieldAlert,
+      accent: '#f59e0b',
     },
   ];
 
   return (
     <div className="stack">
-      <section className="hero-panel">
-        <div className="page-eyebrow">Stellar Hacks Full Orbit 2026 · Environmental Verification Protocol</div>
-        <h1>Proof-Backed Environmental Incident Intelligence on Stellar Protocol 30</h1>
-        <p>
-          AIRTRACE RESPONSE transforms raw PM2.5 particulate telemetry into deterministic, tamper-evident
-          incident records. Every alert is computed in a <code>#![no_std]</code> fixed-point Rust core,
-          compressed into a genuine <strong>RISC Zero 3.2.0 BN254 Groth16</strong> proof, and cryptographically
-          verified on-chain through native Stellar Protocol 30 pairing host functions.
-        </p>
-
-        <div className="btn-row" style={{ marginTop: 20 }}>
+      <div className="page-header">
+        <div>
+          <div className="page-eyebrow">Operational Console · Stellar Protocol 30 Testnet</div>
+          <h1 className="page-title">Platform Overview</h1>
+          <p className="page-desc">
+            Live protocol telemetry, verified Groth16 proof status, and direct entry to core
+            verification workflows.
+          </p>
+        </div>
+        <div className="btn-row">
           <Link to="/challenge" className="btn emerald">
-            <Compass size={16} /> Start Environmental Truth Challenge <ArrowRight size={15} />
+            <Compass size={15} /> Start Truth Challenge <ArrowRight size={14} />
           </Link>
           <Link to="/verify" className="btn primary">
-            <ShieldCheck size={16} /> Verify Genuine 3.2.0 Groth16 Proof Live
-          </Link>
-          <Link to="/architecture" className="btn">
-            <Layers size={16} /> Architecture &amp; Trust Boundaries
+            <ShieldCheck size={15} /> Verify Proof
           </Link>
         </div>
-      </section>
+      </div>
 
-      {verifiedEvidence && (
-        <div className="callout emerald">
-          <ShieldCheck size={20} style={{ flexShrink: 0, marginTop: 2 }} />
-          <div>
-            <strong>Live On-Chain Groth16 Milestone Confirmed on Stellar Protocol 30 Testnet:</strong>{' '}
-            Genuine RISC Zero <code>3.2.0</code> proof (selector <code>0x{verifiedEvidence.selector_hex}</code>,
-            guest <code>{shortHex(verifiedEvidence.image_id_hex, 8)}</code>, generated in free GitHub Actions{' '}
-            <a href={verifiedEvidence.provenance.github_actions_run_url} target="_blank" rel="noreferrer">
-              Run #{verifiedEvidence.provenance.github_actions_run_id} <ExternalLink size={12} />
-            </a>
-            ) passed live BN254 pairing verification on{' '}
-            <a
-              href={`${explorer}/tx/${verifiedEvidence.provenance.stellar_testnet_router_verify_tx}`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              RiscZeroVerifierRouter <ExternalLink size={12} />
-            </a>{' '}
-            and upgraded incident <code>{shortHex(verifiedEvidence.provenance.incident_id_hex, 8)}</code> to{' '}
-            <strong><code>VerifiedGroth16 (proof_status: 1)</code></strong> in tx{' '}
-            <a
-              href={`${explorer}/tx/${verifiedEvidence.provenance.stellar_testnet_attach_verified_proof_tx}`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              {shortHex(verifiedEvidence.provenance.stellar_testnet_attach_verified_proof_tx, 8)}{' '}
-              <ExternalLink size={12} />
-            </a>
-            . Zero mocks, zero dev-mode receipts, <strong>$0.00</strong> infrastructure cost.
-          </div>
-        </div>
-      )}
-
-      <section className="grid-4">
+      <section className="grid-4" aria-label="Live protocol telemetry">
         <div className="stat-card">
           <div className="stat-label">Stellar Testnet Ledger</div>
           <div className="stat-value mono">
-            {health?.testnet_rpc.latestLedger ? `#${health.testnet_rpc.latestLedger}` : 'Connecting...'}
+            {health?.testnet_rpc.latestLedger ? `#${health.testnet_rpc.latestLedger}` : 'Connecting…'}
           </div>
           <div className="stat-sub">
-            Protocol {health?.testnet_rpc.protocolVersion ?? 30} · Native BN254 Pairing
+            Protocol {health?.testnet_rpc.protocolVersion ?? 30} · Native BN254
           </div>
         </div>
         <div className="stat-card">
-          <div className="stat-label">Groth16 Verifier Selector</div>
+          <div className="stat-label">Active Verifier Selector</div>
           <div className="stat-value mono" style={{ color: 'var(--cyan)' }}>
             0x{health?.contracts.risc0SelectorHex ?? '2f34b762'}
           </div>
-          <div className="stat-sub">RISC Zero 3.2.0 · Setup 2026-12-01.1</div>
+          <div className="stat-sub">RISC Zero 3.2.0 · 2026-12-01.1</div>
         </div>
         <div className="stat-card">
-          <div className="stat-label">Recorded On-Chain Incidents</div>
+          <div className="stat-label">Registry Incident Status</div>
           <div className="stat-value mono">
             {verifiedCount} Verified · {awaitingCount} Awaiting
           </div>
-          <div className="stat-sub">Strict separation of proven vs unproven records</div>
+          <div className="stat-sub">Proven vs unproven records separated</div>
         </div>
         <div className="stat-card">
           <div className="stat-label">Deployed Soroban Stack</div>
           <div className="stat-value mono">5 Contracts</div>
-          <div className="stat-sub">Timelock · Router · EStop · Verifier · Registry</div>
+          <div className="stat-sub">8.07% CPU · 0.52% RAM per verify</div>
         </div>
       </section>
 
-      <section className="card">
-        <div className="card-header">
-          <h2><Cpu size={17} /> Three-Stage Verifiable Environmental Pipeline</h2>
-          <span className="pill cyan">Bit-Identical Local &amp; zkVM Execution</span>
-        </div>
-        <div className="grid-3">
-          <div className="card-subtle">
-            <div className="page-eyebrow">Stage 1 · Deterministic Core</div>
-            <strong style={{ display: 'block', marginBottom: 6 }}>Fixed-Point Rust (#![no_std])</strong>
-            <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-              <code>airtrace-core</code> validates strict physical bounds and monotonic timestamps using integer
-              hundredths of ug/m3 (zero floating-point drift), committing SHA-256 dataset &amp; policy hashes into
-              a canonical 123-byte <code>ATJRNLV1</code> journal.
-            </p>
+      <div className="grid-2">
+        <section className="card stack" style={{ gap: 14 }}>
+          <div className="card-header" style={{ marginBottom: 0 }}>
+            <h2>
+              <ShieldCheck size={17} color="#10b981" /> Latest Verified On-Chain Proof
+            </h2>
+            <span className="pill emerald">VerifiedGroth16 (1)</span>
           </div>
-          <div className="card-subtle">
-            <div className="page-eyebrow">Stage 2 · Off-Server Proving</div>
-            <strong style={{ display: 'block', marginBottom: 6 }}>RISC Zero 3.2.0 Groth16</strong>
-            <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-              Executes the guest ELF off-server (<code>disable-dev-mode</code> enforced at compile time) and
-              compresses the STARK receipt into a 260-byte BN254 Groth16 seal prefixed with build-derived
-              selector <code>0x2f34b762</code>.
-            </p>
-          </div>
-          <div className="card-subtle">
-            <div className="page-eyebrow">Stage 3 · On-Chain Settlement</div>
-            <strong style={{ display: 'block', marginBottom: 6 }}>Stellar Protocol 30 Soroban</strong>
-            <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-              <code>AirtraceIncidentRegistry</code> checks allowlisted <code>image_id</code>, enforces replay
-              protection, parses the 123-byte journal on-chain, and verifies the Groth16 proof through{' '}
-              <code>Router → EmergencyStop → Groth16Verifier</code> (~32.26M CPU / 8.07% of budget).
-            </p>
-          </div>
-        </div>
-      </section>
 
-      <section>
-        <h2 style={{ fontSize: '1.05rem', marginBottom: 12 }}>Platform Modules</h2>
-        <div className="grid-3">
-          {modules.map((m) => {
-            const Icon = m.icon;
-            return (
-              <Link key={m.to} to={m.to} className="card" style={{ display: 'block', color: 'inherit' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: 8 }}>
-                  <Icon size={18} color="#22d3ee" />
-                  <strong style={{ fontSize: '0.94rem' }}>{m.title}</strong>
+          {verifiedEvidence ? (
+            <>
+              <div className="kv-list">
+                <div className="kv-row">
+                  <div className="kv-label">
+                    <span>Incident ID</span>
+                    <span>Bay Area PM2.5 · Warning</span>
+                  </div>
+                  <div className="kv-val">{verifiedEvidence.provenance.incident_id_hex}</div>
                 </div>
-                <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-secondary)' }}>{m.desc}</p>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
+                <div className="kv-row">
+                  <div className="kv-label">
+                    <span>Guest Image ID</span>
+                    <span>RISC Zero {verifiedEvidence.risc0_version}</span>
+                  </div>
+                  <div className="kv-val">{shortHex(verifiedEvidence.image_id_hex, 12)}</div>
+                </div>
+                <div className="kv-row">
+                  <div className="kv-label">
+                    <span>Prover Provenance</span>
+                    <span>Zero mocks · $0.00</span>
+                  </div>
+                  <div className="kv-val">
+                    <a
+                      href={verifiedEvidence.provenance.github_actions_run_url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      GitHub Actions Run #{verifiedEvidence.provenance.github_actions_run_id}{' '}
+                      <ExternalLink size={11} />
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              <div className="btn-row">
+                <Link
+                  to={`/incidents/${verifiedEvidence.provenance.incident_id_hex}`}
+                  className="btn primary sm"
+                >
+                  Inspect On-Chain Record <ArrowRight size={13} />
+                </Link>
+                <a
+                  href={`${explorer}/tx/${verifiedEvidence.provenance.stellar_testnet_attach_verified_proof_tx}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn sm"
+                >
+                  Stellar Expert Tx <ExternalLink size={12} />
+                </a>
+              </div>
+            </>
+          ) : (
+            <div className="callout amber">
+              Verified proof evidence is currently loading or unavailable from the backend API.
+            </div>
+          )}
+        </section>
+
+        <section className="card stack" style={{ gap: 12 }}>
+          <div className="card-header" style={{ marginBottom: 0 }}>
+            <h2>Focused Workflows</h2>
+            <span className="pill">3 Primary Actions</span>
+          </div>
+          <div className="stack" style={{ gap: 10 }}>
+            {workflows.map((w) => {
+              const Icon = w.icon;
+              return (
+                <Link
+                  key={w.to}
+                  to={w.to}
+                  className="card-subtle"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    justifyContent: 'space-between',
+                    gap: 12,
+                    color: 'inherit',
+                    textDecoration: 'none',
+                  }}
+                >
+                  <div style={{ display: 'flex', gap: 11, alignItems: 'flex-start' }}>
+                    <Icon size={18} color={w.accent} style={{ marginTop: 2, flexShrink: 0 }} />
+                    <div>
+                      <strong style={{ fontSize: '0.88rem', display: 'block', marginBottom: 3 }}>
+                        {w.title}
+                      </strong>
+                      <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                        {w.desc}
+                      </span>
+                    </div>
+                  </div>
+                  <ArrowRight size={15} color="var(--muted)" style={{ marginTop: 4, flexShrink: 0 }} />
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      </div>
     </div>
   );
 }

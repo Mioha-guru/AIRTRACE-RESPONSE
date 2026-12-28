@@ -145,18 +145,37 @@ export function GeospatialIncidentMap({ markers, selectedId, onSelect }: Props) 
           );
         })}
 
-        {/* Plotted real dataset markers */}
+        {/* Plotted real dataset markers with collision-free smart label offsets */}
         {markers.map((m) => {
           const [x, y] = project(m.lon, m.lat);
           if (x < -20 || x > W + 20 || y < -20 || y > H + 20) return null;
           const color = severityColor(m.severity);
           const isSelected = selectedId === m.id;
+          // Prevent Lagos (NG-LA) & Abuja (NG-ABJ) labels colliding on global view
+          const isAbujaGlobal = view === 'global' && m.region.startsWith('NG-ABJ');
+          const isLagosGlobal = view === 'global' && m.region.startsWith('NG-LA');
+          const dx = isLagosGlobal ? -148 : 14;
+          const dy = isAbujaGlobal ? -28 : isLagosGlobal ? 18 : -16;
+          const boxX = Math.max(8, Math.min(W - 156, x + dx));
+          const boxY = Math.max(8, Math.min(H - 38, y + dy));
           return (
             <g
               key={m.id}
               onClick={() => onSelect(m)}
               style={{ cursor: 'pointer' }}
             >
+              {(isAbujaGlobal || isLagosGlobal) && (
+                <line
+                  x1={x}
+                  y1={y}
+                  x2={isLagosGlobal ? boxX + 144 : boxX}
+                  y2={boxY + 15}
+                  stroke={color}
+                  strokeOpacity={0.55}
+                  strokeWidth={1}
+                  strokeDasharray="2 2"
+                />
+              )}
               <circle
                 cx={x}
                 cy={y}
@@ -183,21 +202,32 @@ export function GeospatialIncidentMap({ markers, selectedId, onSelect }: Props) 
                 stroke="#ffffff"
                 strokeWidth={isSelected ? 2 : 1.2}
               />
+              <rect
+                x={boxX}
+                y={boxY}
+                width={146}
+                height={30}
+                rx={5}
+                fill="#060b14"
+                fillOpacity={0.88}
+                stroke={isSelected ? color : '#1e3150'}
+                strokeWidth={1}
+              />
               <text
-                x={x + 11}
-                y={y - 6}
-                fill="#e2e8f0"
-                fontSize={10.5}
+                x={boxX + 7}
+                y={boxY + 12}
+                fill="#eaf1fb"
+                fontSize={10}
                 fontWeight={600}
                 fontFamily="monospace"
               >
                 {m.region}
               </text>
               <text
-                x={x + 11}
-                y={y + 7}
+                x={boxX + 7}
+                y={boxY + 24}
                 fill="#94a3b8"
-                fontSize={9}
+                fontSize={8.5}
                 fontFamily="monospace"
               >
                 {(m.peakPm25X100 / 100).toFixed(1)} ug/m3 · {m.severity}

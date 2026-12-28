@@ -248,7 +248,7 @@ export function IncidentExplorerPage() {
               </div>
 
               <div>
-                <h3 style={{ marginTop: 4 }}>Live On-Chain Readback (`AirtraceIncidentRegistry.get_incident`)</h3>
+                <h3 style={{ marginTop: 4 }}>Live On-Chain Readback (AirtraceIncidentRegistry.get_incident)</h3>
                 {busyInspect ? (
                   <div className="callout cyan">Querying Stellar Protocol 30 Testnet RPC...</div>
                 ) : onChainData ? (
